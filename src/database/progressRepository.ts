@@ -4,6 +4,39 @@ import type { QuizScoreRecord, UserProgressState } from '../types';
 
 const STORAGE_KEY = '@quizora/user_progress_v1';
 
+function getTodayKey(): string {
+  return new Date().toISOString().slice(0, 10);
+}
+
+function getYesterdayKey(): string {
+  const d = new Date();
+  d.setDate(d.getDate() - 1);
+  return d.toISOString().slice(0, 10);
+}
+
+function computeNextStreak(
+  currentStreak: number,
+  lastActiveDate: string | null
+): { streakDays: number; lastActiveDate: string } {
+  const today = getTodayKey();
+  if (lastActiveDate === today) {
+    return {
+      streakDays: currentStreak > 0 ? currentStreak : 1,
+      lastActiveDate: today,
+    };
+  }
+  if (lastActiveDate === getYesterdayKey()) {
+    return {
+      streakDays: currentStreak + 1,
+      lastActiveDate: today,
+    };
+  }
+  return {
+    streakDays: 1,
+    lastActiveDate: today,
+  };
+}
+
 export interface IProgressRepository {
   loadProgress(): UserProgressState;
   hydrateProgress(): Promise<UserProgressState>;
@@ -19,6 +52,11 @@ export interface IProgressRepository {
     currentState: UserProgressState,
     topicId: string
   ): UserProgressState;
+  completeChallenge(
+    currentState: UserProgressState,
+    challengeKey: string,
+    xpEarned: number
+  ): UserProgressState;
   saveQuizResult(
     currentState: UserProgressState,
     record: QuizScoreRecord,
@@ -32,7 +70,9 @@ const DEFAULT_STATE: UserProgressState = {
   dailyXpEarned: 0,
   dailyGoalTargetXp: APP_CONFIG.dailyGoalTargetXp,
   streakDays: APP_CONFIG.initialStreakDays,
+  lastActiveDate: null,
   completedTopicIds: [],
+  completedChallengeIds: [],
   bookmarkedTopicIds: [],
   recentTopicIds: [],
   lastStudiedTopicId: null,
@@ -52,6 +92,7 @@ class PersistentProgressRepository implements IProgressRepository {
     return {
       ...this.state,
       completedTopicIds: [...this.state.completedTopicIds],
+      completedChallengeIds: [...this.state.completedChallengeIds],
       bookmarkedTopicIds: [...this.state.bookmarkedTopicIds],
       recentTopicIds: [...this.state.recentTopicIds],
       quizScores: { ...this.state.quizScores },
@@ -68,6 +109,9 @@ class PersistentProgressRepository implements IProgressRepository {
         ...parsed,
         completedTopicIds: Array.isArray(parsed.completedTopicIds)
           ? parsed.completedTopicIds
+          : [],
+        completedChallengeIds: Array.isArray(parsed.completedChallengeIds)
+          ? parsed.completedChallengeIds
           : [],
         bookmarkedTopicIds: Array.isArray(parsed.bookmarkedTopicIds)
           ? parsed.bookmarkedTopicIds
@@ -135,6 +179,43 @@ class PersistentProgressRepository implements IProgressRepository {
     return this.loadProgress();
   }
 
+  completeChallenge(
+    currentState: UserProgressState,
+    challengeKey: string,
+    xpEarned: number
+  ): UserProgressState {
+    // Prevent duplicate reward collection
+    if (currentState.completedChallengeIds.includes(challengeKey)) {
+      return this.loadProgress();
+    }
+
+    const safeXp = Math.max(0, xpEarned);
+    const streak =
+      safeXp > 0
+        ? computeNextStreak(
+            currentState.streakDays,
+            currentState.lastActiveDate
+          )
+        : {
+            streakDays: currentState.streakDays,
+            lastActiveDate: currentState.lastActiveDate,
+          };
+
+    this.state = {
+      ...currentState,
+      xp: currentState.xp + safeXp,
+      dailyXpEarned: currentState.dailyXpEarned + safeXp,
+      streakDays: streak.streakDays,
+      lastActiveDate: streak.lastActiveDate,
+      completedChallengeIds: [
+        ...currentState.completedChallengeIds,
+        challengeKey,
+      ],
+    };
+    this.persistAsync(this.state);
+    return this.loadProgress();
+  }
+
   saveQuizResult(
     currentState: UserProgressState,
     record: QuizScoreRecord,
@@ -148,10 +229,16 @@ class PersistentProgressRepository implements IProgressRepository {
       ? currentState.completedTopicIds
       : [...currentState.completedTopicIds, record.topicId];
 
-    const nextStreak =
-      currentState.streakDays === 0 && xpEarned > 0
-        ? 1
-        : currentState.streakDays;
+    const streak =
+      xpEarned > 0
+        ? computeNextStreak(
+            currentState.streakDays,
+            currentState.lastActiveDate
+          )
+        : {
+            streakDays: currentState.streakDays,
+            lastActiveDate: currentState.lastActiveDate,
+          };
 
     const nextRecents = [
       record.topicId,
@@ -162,7 +249,8 @@ class PersistentProgressRepository implements IProgressRepository {
       ...currentState,
       xp: currentState.xp + xpEarned,
       dailyXpEarned: currentState.dailyXpEarned + xpEarned,
-      streakDays: nextStreak,
+      streakDays: streak.streakDays,
+      lastActiveDate: streak.lastActiveDate,
       completedTopicIds: nextCompleted,
       recentTopicIds: nextRecents,
       lastStudiedTopicId: record.topicId,
@@ -179,6 +267,7 @@ class PersistentProgressRepository implements IProgressRepository {
     this.state = {
       ...DEFAULT_STATE,
       completedTopicIds: [],
+      completedChallengeIds: [],
       bookmarkedTopicIds: [],
       recentTopicIds: [],
       quizScores: {},

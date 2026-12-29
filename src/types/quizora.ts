@@ -66,12 +66,36 @@ export interface QuizResultSummary {
   xpEarned: number;
 }
 
+export type ChallengeType =
+  | 'daily_quiz'
+  | 'daily_question'
+  | 'topic_challenge'
+  | 'timed_challenge';
+
+export interface DailyChallengeItem {
+  id: string;
+  type: ChallengeType;
+  title: string;
+  description: string;
+  emoji: string;
+  topicId: string;
+  difficulty: QuizDifficultyFilter;
+  questionCount: number;
+  timerEnabled: boolean;
+  maxRewardXp: number;
+  gradientColors: [string, string];
+}
+
 export interface BadgeDefinition {
   id: string;
   title: string;
   description: string;
   icon: 'compass' | 'flame' | 'earth' | 'trophy';
-  requirementType: 'completed_count' | 'streak_days' | 'xp';
+  requirementType:
+    | 'completed_count'
+    | 'streak_days'
+    | 'xp'
+    | 'challenges_count';
   threshold: number;
 }
 
@@ -82,7 +106,9 @@ export interface UserProgressState {
   dailyXpEarned: number;
   dailyGoalTargetXp: number;
   streakDays: number;
+  lastActiveDate: string | null;
   completedTopicIds: string[];
+  completedChallengeIds: string[];
   bookmarkedTopicIds: string[];
   recentTopicIds: string[];
   lastStudiedTopicId: string | null;

@@ -10,6 +10,7 @@ export interface QuizSessionOptions {
   count?: number;
   timerEnabled?: boolean;
   secondsPerQuestion?: number;
+  challengeKey?: string;
 }
 
 export function useQuizSession({
@@ -19,6 +20,7 @@ export function useQuizSession({
   count,
   timerEnabled = false,
   secondsPerQuestion = 20,
+  challengeKey,
 }: QuizSessionOptions) {
   const isCustomQuiz = moduleId === 'custom';
   const topic = useMemo(
@@ -52,7 +54,15 @@ export function useQuizSession({
     ? Math.max(80, questions.length * 40)
     : topic.xpReward;
 
-  const { recordQuizCompletion } = useProgressStore();
+  const {
+    recordQuizCompletion,
+    completeChallenge,
+    completedChallengeIds,
+  } = useProgressStore();
+
+  const isChallengeAlreadyClaimed = Boolean(
+    challengeKey && completedChallengeIds.includes(challengeKey)
+  );
 
   const startedAtRef = useRef<number>(Date.now());
   const [timeTakenSeconds, setTimeTakenSeconds] = useState(0);
@@ -163,12 +173,20 @@ export function useQuizSession({
       questions.length,
       maxXpReward
     );
-    recordQuizCompletion(
-      result.topicId,
-      result.score,
-      result.total,
-      result.xpEarned
-    );
+
+    if (challengeKey) {
+      completeChallenge(
+        challengeKey,
+        isChallengeAlreadyClaimed ? 0 : result.xpEarned
+      );
+    } else {
+      recordQuizCompletion(
+        result.topicId,
+        result.score,
+        result.total,
+        result.xpEarned
+      );
+    }
     setFinished(true);
   };
 
@@ -183,16 +201,18 @@ export function useQuizSession({
     setAttemptSeed((s) => s + 1);
   };
 
-  const resultSummary = useMemo(
-    () =>
-      quizService.buildQuizResult(
-        topic.id,
-        score,
-        questions.length,
-        maxXpReward
-      ),
-    [topic.id, maxXpReward, score, questions.length]
-  );
+  const resultSummary = useMemo(() => {
+    const base = quizService.buildQuizResult(
+      topic.id,
+      score,
+      questions.length,
+      maxXpReward
+    );
+    return {
+      ...base,
+      xpEarned: isChallengeAlreadyClaimed ? 0 : base.xpEarned,
+    };
+  }, [topic.id, maxXpReward, score, questions.length, isChallengeAlreadyClaimed]);
 
   return {
     sessionTitle,

@@ -25,6 +25,7 @@ interface QuizPlayScreenProps {
   difficulty?: QuizDifficultyFilter;
   count?: number;
   timerEnabled?: boolean;
+  challengeKey?: string;
 }
 
 export function QuizPlayScreen({
@@ -33,6 +34,7 @@ export function QuizPlayScreen({
   difficulty,
   count,
   timerEnabled = false,
+  challengeKey,
 }: QuizPlayScreenProps) {
   const { colors } = useTheme();
 
@@ -72,6 +74,7 @@ export function QuizPlayScreen({
     difficulty,
     count,
     timerEnabled,
+    challengeKey,
   });
 
   if (finished) {

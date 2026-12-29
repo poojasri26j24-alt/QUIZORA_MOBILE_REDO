@@ -4,13 +4,14 @@ import { QuizPlayScreen } from '../../screens/QuizPlayScreen';
 import type { QuizDifficultyFilter } from '../../types';
 
 export default function QuizPlayRoute() {
-  const { moduleId, categoryId, difficulty, count, timed } =
+  const { moduleId, categoryId, difficulty, count, timed, challengeKey } =
     useLocalSearchParams<{
       moduleId?: string;
       categoryId?: string;
       difficulty?: QuizDifficultyFilter;
       count?: string;
       timed?: string;
+      challengeKey?: string;
     }>();
 
   const parsedCount = count ? Number(count) : undefined;
@@ -24,6 +25,7 @@ export default function QuizPlayRoute() {
         parsedCount && !Number.isNaN(parsedCount) ? parsedCount : undefined
       }
       timerEnabled={timed === 'true'}
+      challengeKey={challengeKey}
     />
   );
 }

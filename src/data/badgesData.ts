@@ -4,9 +4,17 @@ export const BADGE_DEFINITIONS: BadgeDefinition[] = [
   {
     id: 'first-step',
     title: 'First Journey',
-    description: 'Completed your first cultural quiz',
+    description: 'Completed your first cultural topic or quiz',
     icon: 'compass',
     requirementType: 'completed_count',
+    threshold: 1,
+  },
+  {
+    id: 'challenge-starter',
+    title: 'Challenge Champion',
+    description: 'Completed a Daily or Timed Challenge',
+    icon: 'trophy',
+    requirementType: 'challenges_count',
     threshold: 1,
   },
   {

@@ -241,6 +241,11 @@ export function HomeScreen() {
           <Text style={[styles.sectionTitle, { color: colors.textPrimary }]}>
             Daily Challenge
           </Text>
+          <TouchableOpacity onPress={() => router.push('/challenges')}>
+            <Text style={[styles.sectionLink, { color: colors.primary }]}>
+              All challenges
+            </Text>
+          </TouchableOpacity>
         </View>
         <LinearGradient
           colors={['#1F1630', '#4A3366']}

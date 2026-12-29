@@ -7,6 +7,7 @@ interface ProgressStoreValue extends UserProgressState {
   markTopicStudied: (topicId: string) => void;
   toggleBookmark: (topicId: string) => void;
   toggleTopicCompleted: (topicId: string) => void;
+  completeChallenge: (challengeKey: string, xpEarned: number) => void;
   recordQuizCompletion: (
     topicId: string,
     score: number,
@@ -47,6 +48,12 @@ export function ProgressProvider({ children }: { children: React.ReactNode }) {
     setState((prev) => progressRepository.toggleTopicCompleted(prev, topicId));
   };
 
+  const completeChallenge = (challengeKey: string, xpEarned: number) => {
+    setState((prev) =>
+      progressRepository.completeChallenge(prev, challengeKey, xpEarned)
+    );
+  };
+
   const recordQuizCompletion = (
     topicId: string,
     score: number,
@@ -79,6 +86,7 @@ export function ProgressProvider({ children }: { children: React.ReactNode }) {
         markTopicStudied,
         toggleBookmark,
         toggleTopicCompleted,
+        completeChallenge,
         recordQuizCompletion,
         resetProgress,
       }}

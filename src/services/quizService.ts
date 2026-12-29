@@ -87,6 +87,8 @@ export const quizService = {
       let unlocked = false;
       if (badge.requirementType === 'completed_count') {
         unlocked = progress.completedTopicIds.length >= badge.threshold;
+      } else if (badge.requirementType === 'challenges_count') {
+        unlocked = progress.completedChallengeIds.length >= badge.threshold;
       } else if (badge.requirementType === 'streak_days') {
         unlocked = progress.streakDays >= badge.threshold;
       } else if (badge.requirementType === 'xp') {
