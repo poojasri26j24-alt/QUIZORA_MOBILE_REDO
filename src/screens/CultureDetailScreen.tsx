@@ -10,24 +10,29 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
-import { Colors } from '../theme/colors';
-import { CULTURE_MODULES } from '../data/culturalData';
-import type { RootStackParamList } from '../types/quizora';
+import { Radii, Spacing, Typography } from '../constants';
+import { topicService } from '../services';
+import { useTheme } from '../stores';
+import type { RootStackParamList } from '../types';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'CultureDetail'>;
 
 export function CultureDetailScreen({ route, navigation }: Props) {
   const { moduleId } = route.params;
-  const mod = CULTURE_MODULES.find((m) => m.id === moduleId) ?? CULTURE_MODULES[0];
+  const { colors } = useTheme();
+  const topic = topicService.getTopicById(moduleId);
 
   return (
-    <SafeAreaView style={styles.safeArea} edges={['bottom']}>
+    <SafeAreaView
+      style={[styles.safeArea, { backgroundColor: colors.background }]}
+      edges={['bottom']}
+    >
       <ScrollView
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
       >
         <LinearGradient
-          colors={mod.gradientColors}
+          colors={topic.gradientColors}
           start={{ x: 0, y: 0 }}
           end={{ x: 1, y: 1 }}
           style={styles.hero}
@@ -36,51 +41,91 @@ export function CultureDetailScreen({ route, navigation }: Props) {
             style={styles.backButton}
             onPress={() => navigation.goBack()}
           >
-            <Ionicons name="arrow-back" size={22} color={Colors.white} />
+            <Ionicons name="arrow-back" size={22} color="#FFFFFF" />
           </TouchableOpacity>
-          <Text style={styles.heroEmoji}>{mod.emoji}</Text>
-          <Text style={styles.heroRegion}>{mod.region.toUpperCase()}</Text>
-          <Text style={styles.heroTitle}>{mod.title}</Text>
-          <Text style={styles.heroSubtitle}>{mod.subtitle}</Text>
+          <Text style={styles.heroEmoji}>{topic.emoji}</Text>
+          <Text style={styles.heroRegion}>{topic.region.toUpperCase()}</Text>
+          <Text style={styles.heroTitle}>{topic.title}</Text>
+          <Text style={styles.heroSubtitle}>{topic.subtitle}</Text>
           <View style={styles.metaBar}>
-            <Text style={styles.metaText}>{mod.readTimeMinutes} min read</Text>
+            <Text style={styles.metaText}>{topic.readTimeMinutes} min read</Text>
             <Text style={styles.metaDot}>•</Text>
-            <Text style={styles.metaText}>{mod.difficulty}</Text>
+            <Text style={styles.metaText}>{topic.difficulty}</Text>
             <Text style={styles.metaDot}>•</Text>
-            <Text style={styles.metaText}>+{mod.xpReward} XP</Text>
+            <Text style={styles.metaText}>+{topic.xpReward} XP</Text>
           </View>
         </LinearGradient>
 
         <View style={styles.body}>
-          <Text style={styles.sectionLabel}>Cultural Overview</Text>
-          <Text style={styles.overviewText}>{mod.overview}</Text>
+          <Text style={[styles.sectionLabel, { color: colors.textPrimary }]}>
+            Cultural Overview
+          </Text>
+          <Text style={[styles.overviewText, { color: colors.textSecondary }]}>
+            {topic.overview}
+          </Text>
 
-          <Text style={styles.sectionLabel}>Key Cultural Highlights</Text>
-          {mod.facts.map((fact, idx) => (
-            <View key={fact.title} style={styles.factCard}>
-              <View style={styles.factNumber}>
-                <Text style={styles.factNumberText}>{idx + 1}</Text>
+          <Text style={[styles.sectionLabel, { color: colors.textPrimary }]}>
+            Key Cultural Highlights
+          </Text>
+          {topic.facts.map((fact, idx) => (
+            <View
+              key={fact.id}
+              style={[
+                styles.factCard,
+                {
+                  backgroundColor: colors.surface,
+                  borderColor: colors.border,
+                },
+              ]}
+            >
+              <View
+                style={[
+                  styles.factNumber,
+                  { backgroundColor: colors.accentSoft },
+                ]}
+              >
+                <Text
+                  style={[styles.factNumberText, { color: colors.accent }]}
+                >
+                  {idx + 1}
+                </Text>
               </View>
               <View style={styles.factContent}>
-                <Text style={styles.factTitle}>{fact.title}</Text>
-                <Text style={styles.factDesc}>{fact.description}</Text>
+                <Text style={[styles.factTitle, { color: colors.textPrimary }]}>
+                  {fact.title}
+                </Text>
+                <Text
+                  style={[styles.factDesc, { color: colors.textSecondary }]}
+                >
+                  {fact.description}
+                </Text>
               </View>
             </View>
           ))}
         </View>
       </ScrollView>
 
-      <View style={styles.footerBar}>
+      <View
+        style={[
+          styles.footerBar,
+          {
+            backgroundColor: colors.surface,
+            borderTopColor: colors.border,
+          },
+        ]}
+      >
         <TouchableOpacity
-          style={styles.quizButton}
+          style={[styles.quizButton, { backgroundColor: colors.accent }]}
           activeOpacity={0.9}
-          onPress={() => navigation.navigate('QuizPlay', { moduleId: mod.id })}
+          onPress={() =>
+            navigation.navigate('QuizPlay', { moduleId: topic.id })
+          }
         >
-          <Ionicons name="sparkles" size={18} color={Colors.primaryDark} />
-          <Text style={styles.quizButtonText}>
-            Take {mod.questions.length}-Question Quiz
+          <Ionicons name="sparkles" size={18} color={colors.onAccent} />
+          <Text style={[styles.quizButtonText, { color: colors.onAccent }]}>
+            Take {topic.questionCount}-Question Quiz
           </Text>
-          <Ionicons name="arrow-forward" size={18} color={Colors.primaryDark} />
+          <Ionicons name="arrow-forward" size={18} color={colors.onAccent} />
         </TouchableOpacity>
       </View>
     </SafeAreaView>
@@ -90,14 +135,13 @@ export function CultureDetailScreen({ route, navigation }: Props) {
 const styles = StyleSheet.create({
   safeArea: {
     flex: 1,
-    backgroundColor: Colors.background,
   },
   scrollContent: {
     paddingBottom: 24,
   },
   hero: {
     paddingTop: 52,
-    paddingHorizontal: 20,
+    paddingHorizontal: Spacing.xl,
     paddingBottom: 28,
     borderBottomLeftRadius: 28,
     borderBottomRightRadius: 28,
@@ -116,16 +160,14 @@ const styles = StyleSheet.create({
     marginBottom: 8,
   },
   heroRegion: {
-    fontSize: 11,
-    fontWeight: '800',
-    letterSpacing: 1.4,
+    ...Typography.overline,
     color: 'rgba(255,255,255,0.85)',
     marginBottom: 4,
   },
   heroTitle: {
     fontSize: 25,
     fontWeight: '800',
-    color: Colors.white,
+    color: '#FFFFFF',
     marginBottom: 6,
   },
   heroSubtitle: {
@@ -141,41 +183,36 @@ const styles = StyleSheet.create({
   metaText: {
     fontSize: 12,
     fontWeight: '700',
-    color: Colors.white,
+    color: '#FFFFFF',
   },
   metaDot: {
     color: 'rgba(255,255,255,0.6)',
   },
   body: {
-    padding: 20,
+    padding: Spacing.xl,
   },
   sectionLabel: {
+    ...Typography.h2,
     fontSize: 17,
-    fontWeight: '800',
-    color: Colors.textPrimary,
     marginBottom: 10,
     marginTop: 8,
   },
   overviewText: {
-    fontSize: 15,
+    ...Typography.body,
     lineHeight: 23,
-    color: Colors.textSecondary,
     marginBottom: 18,
   },
   factCard: {
     flexDirection: 'row',
-    backgroundColor: Colors.surface,
-    borderRadius: 16,
+    borderRadius: Radii.md + 2,
     padding: 14,
     marginBottom: 12,
     borderWidth: 1,
-    borderColor: Colors.border,
   },
   factNumber: {
     width: 28,
     height: 28,
     borderRadius: 14,
-    backgroundColor: Colors.accentSoft,
     alignItems: 'center',
     justifyContent: 'center',
     marginRight: 12,
@@ -184,40 +221,32 @@ const styles = StyleSheet.create({
   factNumberText: {
     fontSize: 13,
     fontWeight: '800',
-    color: Colors.primaryDark,
   },
   factContent: {
     flex: 1,
   },
   factTitle: {
+    ...Typography.h3,
     fontSize: 15,
-    fontWeight: '700',
-    color: Colors.textPrimary,
     marginBottom: 4,
   },
   factDesc: {
-    fontSize: 13,
-    lineHeight: 19,
-    color: Colors.textSecondary,
+    ...Typography.bodySmall,
   },
   footerBar: {
-    padding: 16,
-    backgroundColor: Colors.surface,
+    padding: Spacing.lg,
     borderTopWidth: 1,
-    borderTopColor: Colors.border,
   },
   quizButton: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 8,
-    backgroundColor: Colors.accent,
     paddingVertical: 15,
-    borderRadius: 16,
+    borderRadius: Radii.md + 2,
   },
   quizButtonText: {
     fontSize: 16,
     fontWeight: '800',
-    color: Colors.primaryDark,
   },
 });

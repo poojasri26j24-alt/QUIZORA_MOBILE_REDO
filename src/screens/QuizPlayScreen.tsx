@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React from 'react';
 import {
   ScrollView,
   StyleSheet,
@@ -9,98 +9,142 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
-import { Colors } from '../theme/colors';
-import { CULTURE_MODULES } from '../data/culturalData';
-import { useProgress } from '../context/ProgressContext';
-import type { RootStackParamList } from '../types/quizora';
+import { QuizOptionButton, QuizProgressBar } from '../components';
+import { APP_CONFIG, Radii, Spacing, Typography } from '../constants';
+import { useQuizSession } from '../hooks';
+import { useTheme } from '../stores';
+import type { RootStackParamList } from '../types';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'QuizPlay'>;
 
 export function QuizPlayScreen({ route, navigation }: Props) {
   const { moduleId } = route.params;
-  const mod = CULTURE_MODULES.find((m) => m.id === moduleId) ?? CULTURE_MODULES[0];
-  const { recordQuizCompletion } = useProgress();
-
-  const [currentIndex, setCurrentIndex] = useState(0);
-  const [selectedOption, setSelectedOption] = useState<number | null>(null);
-  const [score, setScore] = useState(0);
-  const [finished, setFinished] = useState(false);
-
-  const currentQuestion = mod.questions[currentIndex];
-  const hasAnswered = selectedOption !== null;
-  const isCorrect = selectedOption === currentQuestion.correctIndex;
-
-  const handleSelect = (optionIndex: number) => {
-    if (hasAnswered) return;
-    setSelectedOption(optionIndex);
-    if (optionIndex === currentQuestion.correctIndex) {
-      setScore((prev) => prev + 1);
-    }
-  };
-
-  const handleNext = () => {
-    if (currentIndex + 1 < mod.questions.length) {
-      setCurrentIndex((prev) => prev + 1);
-      setSelectedOption(null);
-    } else {
-      const earnedXp = Math.round((score / mod.questions.length) * mod.xpReward);
-      recordQuizCompletion(mod.id, score, mod.questions.length, earnedXp);
-      setFinished(true);
-    }
-  };
-
-  const handleRetry = () => {
-    setCurrentIndex(0);
-    setSelectedOption(null);
-    setScore(0);
-    setFinished(false);
-  };
+  const { colors } = useTheme();
+  const {
+    topic,
+    questions,
+    currentIndex,
+    currentQuestion,
+    selectedOption,
+    hasAnswered,
+    isCorrect,
+    finished,
+    resultSummary,
+    selectOption,
+    goToNext,
+    retryQuiz,
+  } = useQuizSession(moduleId);
 
   if (finished) {
-    const accuracy = Math.round((score / mod.questions.length) * 100);
-    const earnedXp = Math.round((score / mod.questions.length) * mod.xpReward);
-
+    const passed = resultSummary.accuracy >= APP_CONFIG.passingAccuracyPercent;
     return (
-      <SafeAreaView style={styles.safeArea}>
+      <SafeAreaView
+        style={[styles.safeArea, { backgroundColor: colors.background }]}
+      >
         <View style={styles.resultContainer}>
-          <View style={styles.resultCard}>
-            <Text style={styles.resultEmoji}>
-              {accuracy >= 70 ? '🏆' : '🌍'}
+          <View
+            style={[
+              styles.resultCard,
+              {
+                backgroundColor: colors.surface,
+                borderColor: colors.border,
+              },
+            ]}
+          >
+            <Text style={styles.resultEmoji}>{passed ? '🏆' : '🌍'}</Text>
+            <Text style={[styles.resultTitle, { color: colors.textPrimary }]}>
+              {passed ? 'Cultural Master!' : 'Great Effort!'}
             </Text>
-            <Text style={styles.resultTitle}>
-              {accuracy >= 70 ? 'Cultural Master!' : 'Great Effort!'}
+            <Text
+              style={[styles.resultSubtitle, { color: colors.textSecondary }]}
+            >
+              {topic.title}
             </Text>
-            <Text style={styles.resultSubtitle}>{mod.title}</Text>
 
             <View style={styles.resultStats}>
-              <View style={styles.resultStatBox}>
-                <Text style={styles.resultStatValue}>
-                  {score}/{mod.questions.length}
+              <View
+                style={[
+                  styles.resultStatBox,
+                  { backgroundColor: colors.surfaceAlt },
+                ]}
+              >
+                <Text
+                  style={[styles.resultStatValue, { color: colors.primary }]}
+                >
+                  {resultSummary.score}/{resultSummary.total}
                 </Text>
-                <Text style={styles.resultStatLabel}>Score</Text>
-              </View>
-              <View style={styles.resultStatBox}>
-                <Text style={styles.resultStatValue}>{accuracy}%</Text>
-                <Text style={styles.resultStatLabel}>Accuracy</Text>
-              </View>
-              <View style={styles.resultStatBox}>
-                <Text style={[styles.resultStatValue, { color: Colors.accent }]}>
-                  +{earnedXp}
+                <Text
+                  style={[
+                    styles.resultStatLabel,
+                    { color: colors.textSecondary },
+                  ]}
+                >
+                  Score
                 </Text>
-                <Text style={styles.resultStatLabel}>XP Earned</Text>
+              </View>
+              <View
+                style={[
+                  styles.resultStatBox,
+                  { backgroundColor: colors.surfaceAlt },
+                ]}
+              >
+                <Text
+                  style={[styles.resultStatValue, { color: colors.primary }]}
+                >
+                  {resultSummary.accuracy}%
+                </Text>
+                <Text
+                  style={[
+                    styles.resultStatLabel,
+                    { color: colors.textSecondary },
+                  ]}
+                >
+                  Accuracy
+                </Text>
+              </View>
+              <View
+                style={[
+                  styles.resultStatBox,
+                  { backgroundColor: colors.surfaceAlt },
+                ]}
+              >
+                <Text
+                  style={[styles.resultStatValue, { color: colors.accent }]}
+                >
+                  +{resultSummary.xpEarned}
+                </Text>
+                <Text
+                  style={[
+                    styles.resultStatLabel,
+                    { color: colors.textSecondary },
+                  ]}
+                >
+                  XP Earned
+                </Text>
               </View>
             </View>
 
-            <TouchableOpacity style={styles.primaryAction} onPress={handleRetry}>
-              <Ionicons name="refresh" size={18} color={Colors.primaryDark} />
-              <Text style={styles.primaryActionText}>Play Again</Text>
+            <TouchableOpacity
+              style={[styles.primaryAction, { backgroundColor: colors.accent }]}
+              onPress={retryQuiz}
+            >
+              <Ionicons name="refresh" size={18} color={colors.onAccent} />
+              <Text
+                style={[styles.primaryActionText, { color: colors.onAccent }]}
+              >
+                Play Again
+              </Text>
             </TouchableOpacity>
 
             <TouchableOpacity
               style={styles.secondaryAction}
               onPress={() => navigation.goBack()}
             >
-              <Text style={styles.secondaryActionText}>Back to QUIZORA</Text>
+              <Text
+                style={[styles.secondaryActionText, { color: colors.primary }]}
+              >
+                Back to QUIZORA
+              </Text>
             </TouchableOpacity>
           </View>
         </View>
@@ -108,94 +152,95 @@ export function QuizPlayScreen({ route, navigation }: Props) {
     );
   }
 
-  const progressRatio = ((currentIndex + 1) / mod.questions.length) * 100;
+  if (!currentQuestion) {
+    return null;
+  }
 
   return (
-    <SafeAreaView style={styles.safeArea}>
-      {/* Top Bar */}
-      <View style={styles.topBar}>
-        <TouchableOpacity style={styles.closeBtn} onPress={() => navigation.goBack()}>
-          <Ionicons name="close" size={22} color={Colors.textPrimary} />
-        </TouchableOpacity>
-        <View style={styles.progressTrack}>
-          <View style={[styles.progressFill, { width: `${progressRatio}%` }]} />
-        </View>
-        <Text style={styles.counterText}>
-          {currentIndex + 1}/{mod.questions.length}
-        </Text>
-      </View>
+    <SafeAreaView
+      style={[styles.safeArea, { backgroundColor: colors.background }]}
+    >
+      <QuizProgressBar
+        current={currentIndex}
+        total={questions.length}
+        onClose={() => navigation.goBack()}
+      />
 
       <ScrollView
         contentContainerStyle={styles.quizContent}
         showsVerticalScrollIndicator={false}
       >
-        <Text style={styles.moduleLabel}>
-          {mod.emoji} {mod.title}
+        <Text style={[styles.moduleLabel, { color: colors.coral }]}>
+          {topic.emoji} {topic.title}
         </Text>
-        <Text style={styles.questionText}>{currentQuestion.question}</Text>
+        <Text style={[styles.questionText, { color: colors.textPrimary }]}>
+          {currentQuestion.question}
+        </Text>
 
         <View style={styles.optionsList}>
-          {currentQuestion.options.map((option, idx) => {
-            const isSelected = selectedOption === idx;
-            const isOptionCorrect = idx === currentQuestion.correctIndex;
-
-            return (
-              <TouchableOpacity
-                key={option}
-                style={[
-                  styles.optionCard,
-                  hasAnswered && isOptionCorrect && styles.optionCorrect,
-                  hasAnswered && isSelected && !isOptionCorrect && styles.optionWrong,
-                ]}
-                activeOpacity={0.85}
-                onPress={() => handleSelect(idx)}
-              >
-                <View style={styles.optionLetter}>
-                  <Text style={styles.optionLetterText}>
-                    {String.fromCharCode(65 + idx)}
-                  </Text>
-                </View>
-                <Text
-                  style={[
-                    styles.optionText,
-                    hasAnswered && isOptionCorrect && styles.optionTextBold,
-                  ]}
-                >
-                  {option}
-                </Text>
-                {hasAnswered && isOptionCorrect && (
-                  <Ionicons name="checkmark-circle" size={20} color={Colors.success} />
-                )}
-                {hasAnswered && isSelected && !isOptionCorrect && (
-                  <Ionicons name="close-circle" size={20} color={Colors.error} />
-                )}
-              </TouchableOpacity>
-            );
-          })}
+          {currentQuestion.options.map((option, idx) => (
+            <QuizOptionButton
+              key={option}
+              index={idx}
+              label={option}
+              hasAnswered={hasAnswered}
+              isSelected={selectedOption === idx}
+              isCorrectOption={idx === currentQuestion.correctIndex}
+              onPress={() => selectOption(idx)}
+            />
+          ))}
         </View>
 
         {hasAnswered && (
           <View
             style={[
               styles.feedbackBox,
-              isCorrect ? styles.feedbackSuccess : styles.feedbackError,
+              {
+                backgroundColor: isCorrect
+                  ? colors.successSoft
+                  : colors.accentSoft,
+                borderColor: isCorrect ? colors.success : colors.accent,
+              },
             ]}
           >
-            <Text style={styles.feedbackTitle}>
-              {isCorrect ? 'Correct! Well done.' : 'Not quite! Here is the cultural insight:'}
+            <Text style={[styles.feedbackTitle, { color: colors.textPrimary }]}>
+              {isCorrect
+                ? 'Correct! Well done.'
+                : 'Not quite! Here is the cultural insight:'}
             </Text>
-            <Text style={styles.feedbackBody}>{currentQuestion.explanation}</Text>
+            <Text
+              style={[styles.feedbackBody, { color: colors.textSecondary }]}
+            >
+              {currentQuestion.explanation}
+            </Text>
           </View>
         )}
       </ScrollView>
 
       {hasAnswered && (
-        <View style={styles.bottomBar}>
-          <TouchableOpacity style={styles.nextButton} onPress={handleNext}>
-            <Text style={styles.nextButtonText}>
-              {currentIndex + 1 < mod.questions.length ? 'Next Question' : 'See Results'}
+        <View
+          style={[
+            styles.bottomBar,
+            {
+              backgroundColor: colors.surface,
+              borderTopColor: colors.border,
+            },
+          ]}
+        >
+          <TouchableOpacity
+            style={[styles.nextButton, { backgroundColor: colors.primary }]}
+            onPress={goToNext}
+          >
+            <Text style={[styles.nextButtonText, { color: colors.onPrimary }]}>
+              {currentIndex + 1 < questions.length
+                ? 'Next Question'
+                : 'See Results'}
             </Text>
-            <Ionicons name="arrow-forward" size={18} color={Colors.white} />
+            <Ionicons
+              name="arrow-forward"
+              size={18}
+              color={colors.onPrimary}
+            />
           </TouchableOpacity>
         </View>
       )}
@@ -206,173 +251,77 @@ export function QuizPlayScreen({ route, navigation }: Props) {
 const styles = StyleSheet.create({
   safeArea: {
     flex: 1,
-    backgroundColor: Colors.background,
-  },
-  topBar: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingHorizontal: 20,
-    paddingVertical: 14,
-    gap: 12,
-  },
-  closeBtn: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
-    backgroundColor: Colors.surface,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderWidth: 1,
-    borderColor: Colors.border,
-  },
-  progressTrack: {
-    flex: 1,
-    height: 8,
-    borderRadius: 4,
-    backgroundColor: Colors.border,
-    overflow: 'hidden',
-  },
-  progressFill: {
-    height: '100%',
-    backgroundColor: Colors.accent,
-    borderRadius: 4,
-  },
-  counterText: {
-    fontSize: 13,
-    fontWeight: '700',
-    color: Colors.textSecondary,
   },
   quizContent: {
-    paddingHorizontal: 20,
+    paddingHorizontal: Spacing.xl,
     paddingTop: 10,
     paddingBottom: 28,
   },
   moduleLabel: {
+    ...Typography.caption,
     fontSize: 13,
     fontWeight: '700',
-    color: Colors.coral,
     marginBottom: 10,
   },
   questionText: {
     fontSize: 21,
     fontWeight: '800',
-    color: Colors.textPrimary,
     lineHeight: 29,
     marginBottom: 24,
   },
   optionsList: {
     gap: 12,
   },
-  optionCard: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: Colors.surface,
-    borderRadius: 16,
-    padding: 15,
-    borderWidth: 1.5,
-    borderColor: Colors.border,
-    gap: 12,
-  },
-  optionCorrect: {
-    borderColor: Colors.success,
-    backgroundColor: Colors.successSoft,
-  },
-  optionWrong: {
-    borderColor: Colors.error,
-    backgroundColor: Colors.errorSoft,
-  },
-  optionLetter: {
-    width: 30,
-    height: 30,
-    borderRadius: 10,
-    backgroundColor: Colors.surfaceAlt,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  optionLetterText: {
-    fontSize: 13,
-    fontWeight: '800',
-    color: Colors.primary,
-  },
-  optionText: {
-    flex: 1,
-    fontSize: 15,
-    color: Colors.textPrimary,
-    fontWeight: '500',
-  },
-  optionTextBold: {
-    fontWeight: '700',
-  },
   feedbackBox: {
     marginTop: 20,
-    borderRadius: 16,
+    borderRadius: Radii.md + 2,
     padding: 16,
     borderWidth: 1,
-  },
-  feedbackSuccess: {
-    backgroundColor: Colors.successSoft,
-    borderColor: Colors.success,
-  },
-  feedbackError: {
-    backgroundColor: Colors.accentSoft,
-    borderColor: Colors.accent,
   },
   feedbackTitle: {
     fontSize: 14,
     fontWeight: '800',
-    color: Colors.textPrimary,
     marginBottom: 4,
   },
   feedbackBody: {
-    fontSize: 13,
-    lineHeight: 19,
-    color: Colors.textSecondary,
+    ...Typography.bodySmall,
   },
   bottomBar: {
-    padding: 16,
-    backgroundColor: Colors.surface,
+    padding: Spacing.lg,
     borderTopWidth: 1,
-    borderTopColor: Colors.border,
   },
   nextButton: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 8,
-    backgroundColor: Colors.primary,
     paddingVertical: 15,
-    borderRadius: 16,
+    borderRadius: Radii.md + 2,
   },
   nextButtonText: {
     fontSize: 16,
     fontWeight: '700',
-    color: Colors.white,
   },
   resultContainer: {
     flex: 1,
     justifyContent: 'center',
-    padding: 20,
+    padding: Spacing.xl,
   },
   resultCard: {
-    backgroundColor: Colors.surface,
-    borderRadius: 24,
-    padding: 24,
+    borderRadius: Radii.xl + 2,
+    padding: Spacing.xxl,
     alignItems: 'center',
     borderWidth: 1,
-    borderColor: Colors.border,
   },
   resultEmoji: {
     fontSize: 56,
     marginBottom: 10,
   },
   resultTitle: {
-    fontSize: 24,
-    fontWeight: '800',
-    color: Colors.textPrimary,
+    ...Typography.h1,
   },
   resultSubtitle: {
-    fontSize: 14,
-    color: Colors.textSecondary,
+    ...Typography.bodySmall,
     marginTop: 4,
     marginBottom: 22,
   },
@@ -384,19 +333,17 @@ const styles = StyleSheet.create({
   },
   resultStatBox: {
     flex: 1,
-    backgroundColor: Colors.surfaceAlt,
-    borderRadius: 14,
+    borderRadius: Radii.md,
     paddingVertical: 14,
     alignItems: 'center',
   },
   resultStatValue: {
     fontSize: 20,
     fontWeight: '800',
-    color: Colors.primary,
   },
   resultStatLabel: {
-    fontSize: 12,
-    color: Colors.textSecondary,
+    ...Typography.caption,
+    fontWeight: '400',
     marginTop: 2,
   },
   primaryAction: {
@@ -405,15 +352,13 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 8,
-    backgroundColor: Colors.accent,
     paddingVertical: 14,
-    borderRadius: 14,
+    borderRadius: Radii.md,
     marginBottom: 10,
   },
   primaryActionText: {
     fontSize: 15,
     fontWeight: '800',
-    color: Colors.primaryDark,
   },
   secondaryAction: {
     width: '100%',
@@ -423,6 +368,5 @@ const styles = StyleSheet.create({
   secondaryActionText: {
     fontSize: 14,
     fontWeight: '700',
-    color: Colors.primary,
   },
 });

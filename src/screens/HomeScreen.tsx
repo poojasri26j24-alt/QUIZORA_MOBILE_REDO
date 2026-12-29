@@ -11,19 +11,33 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import { Colors } from '../theme/colors';
-import { CULTURE_MODULES, DAILY_SPOTLIGHT } from '../data/culturalData';
-import { useProgress } from '../context/ProgressContext';
-import type { RootStackParamList } from '../types/quizora';
+import { CultureCard, StatPill, ThemeToggleButton } from '../components';
+import { APP_CONFIG, Radii, Spacing, Typography } from '../constants';
+import { topicService } from '../services';
+import { useProgressStore, useTheme } from '../stores';
+import type { RootStackParamList } from '../types';
+import { calculateAccuracy } from '../utils';
 
 type NavProp = NativeStackNavigationProp<RootStackParamList>;
 
 export function HomeScreen() {
   const navigation = useNavigation<NavProp>();
-  const { xp, streakDays, completedModuleIds } = useProgress();
+  const { colors } = useTheme();
+  const { xp, streakDays, completedTopicIds } = useProgressStore();
+
+  const allTopics = topicService.getAllTopics();
+  const spotlight = topicService.getDailySpotlight();
+  const challenges = topicService.getFeaturedChallenges(3);
+  const completionPercent = calculateAccuracy(
+    completedTopicIds.length,
+    allTopics.length
+  );
 
   return (
-    <SafeAreaView style={styles.safeArea} edges={['top']}>
+    <SafeAreaView
+      style={[styles.safeArea, { backgroundColor: colors.background }]}
+      edges={['top']}
+    >
       <ScrollView
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
@@ -31,76 +45,128 @@ export function HomeScreen() {
         {/* Top Brand Header */}
         <View style={styles.header}>
           <View>
-            <Text style={styles.brandTag}>CULTURAL LEARNING STUDIO</Text>
-            <Text style={styles.brandTitle}>QUIZORA</Text>
+            <Text style={[styles.brandTag, { color: colors.coral }]}>
+              {APP_CONFIG.tagline}
+            </Text>
+            <Text style={[styles.brandTitle, { color: colors.textPrimary }]}>
+              {APP_CONFIG.appName}
+            </Text>
           </View>
           <View style={styles.statsRow}>
-            <View style={styles.statPill}>
-              <Ionicons name="flame" size={16} color={Colors.coral} />
-              <Text style={styles.statText}>{streakDays}d</Text>
-            </View>
-            <View style={[styles.statPill, styles.xpPill]}>
-              <Ionicons name="sparkles" size={15} color={Colors.accent} />
-              <Text style={styles.statText}>{xp} XP</Text>
-            </View>
+            <StatPill
+              icon="flame"
+              iconColor={colors.coral}
+              label={`${streakDays}d`}
+            />
+            <StatPill
+              icon="sparkles"
+              iconColor={colors.accent}
+              label={`${xp} XP`}
+              variant="accent"
+            />
+            <ThemeToggleButton />
           </View>
         </View>
 
         {/* Daily Cultural Spotlight Card */}
         <LinearGradient
-          colors={[Colors.primaryDark, Colors.primaryLight]}
+          colors={['#1F1630', '#4A3366']}
           start={{ x: 0, y: 0 }}
           end={{ x: 1, y: 1 }}
           style={styles.spotlightCard}
         >
           <View style={styles.spotlightBadge}>
-            <Text style={styles.spotlightBadgeText}>{DAILY_SPOTLIGHT.tag}</Text>
+            <Text style={[styles.spotlightBadgeText, { color: colors.accent }]}>
+              {spotlight.tag}
+            </Text>
           </View>
-          <Text style={styles.spotlightTitle}>{DAILY_SPOTLIGHT.title}</Text>
-          <Text style={styles.spotlightSummary}>{DAILY_SPOTLIGHT.summary}</Text>
+          <Text style={styles.spotlightTitle}>{spotlight.title}</Text>
+          <Text style={styles.spotlightSummary}>{spotlight.summary}</Text>
           <View style={styles.spotlightActions}>
             <TouchableOpacity
-              style={styles.primaryButton}
+              style={[
+                styles.primaryButton,
+                { backgroundColor: colors.accent },
+              ]}
               activeOpacity={0.85}
               onPress={() =>
-                navigation.navigate('CultureDetail', { moduleId: DAILY_SPOTLIGHT.moduleId })
+                navigation.navigate('CultureDetail', {
+                  moduleId: spotlight.moduleId,
+                })
               }
             >
-              <Text style={styles.primaryButtonText}>Read Story</Text>
-              <Ionicons name="arrow-forward" size={16} color={Colors.primaryDark} />
+              <Text
+                style={[styles.primaryButtonText, { color: colors.onAccent }]}
+              >
+                Read Story
+              </Text>
+              <Ionicons
+                name="arrow-forward"
+                size={16}
+                color={colors.onAccent}
+              />
             </TouchableOpacity>
             <TouchableOpacity
               style={styles.secondaryButton}
               activeOpacity={0.85}
               onPress={() =>
-                navigation.navigate('QuizPlay', { moduleId: DAILY_SPOTLIGHT.moduleId })
+                navigation.navigate('QuizPlay', { moduleId: spotlight.moduleId })
               }
             >
-              <Ionicons name="play-circle" size={18} color={Colors.white} />
+              <Ionicons name="play-circle-outline" size={18} color="#FFFFFF" />
               <Text style={styles.secondaryButtonText}>Quick Quiz</Text>
             </TouchableOpacity>
           </View>
         </LinearGradient>
 
         {/* Learning Progress Summary */}
-        <View style={styles.progressBanner}>
+        <View
+          style={[
+            styles.progressBanner,
+            {
+              backgroundColor: colors.surface,
+              borderColor: colors.border,
+            },
+          ]}
+        >
           <View style={styles.progressTextGroup}>
-            <Text style={styles.progressHeading}>Your Cultural Journey</Text>
-            <Text style={styles.progressSubtext}>
-              {completedModuleIds.length} of {CULTURE_MODULES.length} world cultures explored
+            <Text
+              style={[styles.progressHeading, { color: colors.textPrimary }]}
+            >
+              Your Cultural Journey
+            </Text>
+            <Text
+              style={[styles.progressSubtext, { color: colors.textSecondary }]}
+            >
+              {completedTopicIds.length} of {allTopics.length} world cultures
+              explored
             </Text>
           </View>
-          <View style={styles.progressCircle}>
-            <Text style={styles.progressPercent}>
-              {Math.round((completedModuleIds.length / CULTURE_MODULES.length) * 100)}%
+          <View
+            style={[
+              styles.progressCircle,
+              {
+                backgroundColor: colors.accentSoft,
+                borderColor: colors.accent,
+              },
+            ]}
+          >
+            <Text
+              style={[styles.progressPercent, { color: colors.textPrimary }]}
+            >
+              {completionPercent}%
             </Text>
           </View>
         </View>
 
         {/* Featured Cultural Journeys */}
         <View style={styles.sectionHeader}>
-          <Text style={styles.sectionTitle}>Featured Cultures</Text>
-          <Text style={styles.sectionCaption}>Tap to learn & quiz</Text>
+          <Text style={[styles.sectionTitle, { color: colors.textPrimary }]}>
+            Featured Cultures
+          </Text>
+          <Text style={[styles.sectionCaption, { color: colors.textMuted }]}>
+            Tap to learn & quiz
+          </Text>
         </View>
 
         <ScrollView
@@ -108,70 +174,65 @@ export function HomeScreen() {
           showsHorizontalScrollIndicator={false}
           contentContainerStyle={styles.horizontalList}
         >
-          {CULTURE_MODULES.map((item) => {
-            const isCompleted = completedModuleIds.includes(item.id);
-            return (
-              <TouchableOpacity
-                key={item.id}
-                style={styles.cultureCard}
-                activeOpacity={0.9}
-                onPress={() => navigation.navigate('CultureDetail', { moduleId: item.id })}
-              >
-                <LinearGradient
-                  colors={item.gradientColors}
-                  start={{ x: 0, y: 0 }}
-                  end={{ x: 1, y: 1 }}
-                  style={styles.cultureCardTop}
-                >
-                  <Text style={styles.cultureEmoji}>{item.emoji}</Text>
-                  <View style={styles.regionChip}>
-                    <Text style={styles.regionChipText}>{item.region}</Text>
-                  </View>
-                </LinearGradient>
-                <View style={styles.cultureCardBody}>
-                  <Text style={styles.cultureTitle} numberOfLines={2}>
-                    {item.title}
-                  </Text>
-                  <Text style={styles.cultureSubtitle} numberOfLines={2}>
-                    {item.subtitle}
-                  </Text>
-                  <View style={styles.cultureFooter}>
-                    <Text style={styles.cultureMeta}>
-                      {item.questions.length} Qs · +{item.xpReward} XP
-                    </Text>
-                    {isCompleted && (
-                      <Ionicons name="checkmark-circle" size={18} color={Colors.success} />
-                    )}
-                  </View>
-                </View>
-              </TouchableOpacity>
-            );
-          })}
+          {allTopics.map((topic) => (
+            <CultureCard
+              key={topic.id}
+              topic={topic}
+              isCompleted={completedTopicIds.includes(topic.id)}
+              onPress={() =>
+                navigation.navigate('CultureDetail', { moduleId: topic.id })
+              }
+            />
+          ))}
         </ScrollView>
 
         {/* Quick Interactive Challenges */}
         <View style={styles.sectionHeader}>
-          <Text style={styles.sectionTitle}>Interactive Challenges</Text>
+          <Text style={[styles.sectionTitle, { color: colors.textPrimary }]}>
+            Interactive Challenges
+          </Text>
         </View>
 
-        {CULTURE_MODULES.slice(0, 3).map((mod) => (
+        {challenges.map((topic) => (
           <TouchableOpacity
-            key={mod.id}
-            style={styles.challengeRow}
+            key={topic.id}
+            style={[
+              styles.challengeRow,
+              {
+                backgroundColor: colors.surface,
+                borderColor: colors.border,
+              },
+            ]}
             activeOpacity={0.85}
-            onPress={() => navigation.navigate('QuizPlay', { moduleId: mod.id })}
+            onPress={() =>
+              navigation.navigate('QuizPlay', { moduleId: topic.id })
+            }
           >
-            <View style={styles.challengeIconBox}>
-              <Text style={styles.challengeEmoji}>{mod.emoji}</Text>
+            <View
+              style={[
+                styles.challengeIconBox,
+                { backgroundColor: colors.surfaceAlt },
+              ]}
+            >
+              <Text style={styles.challengeEmoji}>{topic.emoji}</Text>
             </View>
             <View style={styles.challengeInfo}>
-              <Text style={styles.challengeTitle}>{mod.title}</Text>
-              <Text style={styles.challengeMeta}>
-                {mod.difficulty} · {mod.questions.length} Questions · {mod.xpReward} XP
+              <Text
+                style={[styles.challengeTitle, { color: colors.textPrimary }]}
+              >
+                {topic.title}
+              </Text>
+              <Text
+                style={[styles.challengeMeta, { color: colors.textSecondary }]}
+              >
+                {topic.difficulty} · {topic.questionCount} Questions ·{' '}
+                {topic.xpReward} XP
               </Text>
             </View>
-            <View style={styles.playPill}>
-              <Ionicons name="play" size={14} color={Colors.white} />
+            <View
+              style={[styles.playPill, { backgroundColor: colors.primary }]}
+            >
+              <Ionicons name="play" size={14} color={colors.onPrimary} />
             </View>
           </TouchableOpacity>
         ))}
@@ -183,7 +244,6 @@ export function HomeScreen() {
 const styles = StyleSheet.create({
   safeArea: {
     flex: 1,
-    backgroundColor: Colors.background,
   },
   scrollContent: {
     paddingBottom: 28,
@@ -192,74 +252,46 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    paddingHorizontal: 20,
-    paddingTop: 12,
-    paddingBottom: 16,
+    paddingHorizontal: Spacing.xl,
+    paddingTop: Spacing.md,
+    paddingBottom: Spacing.lg,
   },
   brandTag: {
-    fontSize: 10,
-    fontWeight: '700',
-    letterSpacing: 1.4,
-    color: Colors.coral,
+    ...Typography.overline,
   },
   brandTitle: {
-    fontSize: 26,
-    fontWeight: '800',
-    color: Colors.primaryDark,
-    letterSpacing: 0.8,
+    ...Typography.brand,
   },
   statsRow: {
     flexDirection: 'row',
-    gap: 8,
-  },
-  statPill: {
-    flexDirection: 'row',
     alignItems: 'center',
-    gap: 5,
-    backgroundColor: Colors.surface,
-    paddingHorizontal: 10,
-    paddingVertical: 6,
-    borderRadius: 20,
-    borderWidth: 1,
-    borderColor: Colors.border,
-  },
-  xpPill: {
-    backgroundColor: Colors.accentSoft,
-    borderColor: '#F7D794',
-  },
-  statText: {
-    fontSize: 13,
-    fontWeight: '700',
-    color: Colors.textPrimary,
+    gap: Spacing.sm,
   },
   spotlightCard: {
-    marginHorizontal: 20,
-    borderRadius: 22,
-    padding: 20,
-    elevation: 4,
+    marginHorizontal: Spacing.xl,
+    borderRadius: Radii.xl,
+    padding: Spacing.xl,
+    elevation: 3,
     shadowColor: '#1A1423',
     shadowOffset: { width: 0, height: 6 },
-    shadowOpacity: 0.16,
+    shadowOpacity: 0.14,
     shadowRadius: 12,
   },
   spotlightBadge: {
     alignSelf: 'flex-start',
-    backgroundColor: 'rgba(245, 166, 35, 0.2)',
+    backgroundColor: 'rgba(245, 166, 35, 0.18)',
     paddingHorizontal: 10,
     paddingVertical: 4,
-    borderRadius: 12,
+    borderRadius: Radii.pill,
     marginBottom: 10,
   },
   spotlightBadgeText: {
-    color: Colors.accent,
-    fontSize: 10,
-    fontWeight: '800',
-    letterSpacing: 1,
+    ...Typography.overline,
   },
   spotlightTitle: {
     fontSize: 21,
     fontWeight: '800',
-    color: Colors.white,
+    color: '#FFFFFF',
     marginBottom: 6,
   },
   spotlightSummary: {
@@ -276,15 +308,13 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
-    backgroundColor: Colors.accent,
     paddingHorizontal: 16,
     paddingVertical: 10,
-    borderRadius: 14,
+    borderRadius: Radii.md,
   },
   primaryButtonText: {
     fontSize: 14,
     fontWeight: '700',
-    color: Colors.primaryDark,
   },
   secondaryButton: {
     flexDirection: 'row',
@@ -293,149 +323,81 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(255,255,255,0.16)',
     paddingHorizontal: 14,
     paddingVertical: 10,
-    borderRadius: 14,
+    borderRadius: Radii.md,
   },
   secondaryButtonText: {
     fontSize: 14,
     fontWeight: '600',
-    color: Colors.white,
+    color: '#FFFFFF',
   },
   progressBanner: {
-    marginHorizontal: 20,
+    marginHorizontal: Spacing.xl,
     marginTop: 18,
-    backgroundColor: Colors.surface,
-    borderRadius: 18,
-    padding: 16,
+    borderRadius: Radii.lg,
+    padding: Spacing.lg,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     borderWidth: 1,
-    borderColor: Colors.border,
   },
   progressTextGroup: {
     flex: 1,
-    paddingRight: 12,
+    paddingRight: Spacing.md,
   },
   progressHeading: {
+    ...Typography.h3,
     fontSize: 15,
-    fontWeight: '700',
-    color: Colors.textPrimary,
   },
   progressSubtext: {
-    fontSize: 13,
-    color: Colors.textSecondary,
+    ...Typography.bodySmall,
     marginTop: 2,
   },
   progressCircle: {
     width: 50,
     height: 50,
     borderRadius: 25,
-    backgroundColor: Colors.accentSoft,
     alignItems: 'center',
     justifyContent: 'center',
     borderWidth: 2,
-    borderColor: Colors.accent,
   },
   progressPercent: {
     fontSize: 14,
     fontWeight: '800',
-    color: Colors.primaryDark,
   },
   sectionHeader: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'baseline',
-    paddingHorizontal: 20,
-    marginTop: 24,
-    marginBottom: 12,
+    paddingHorizontal: Spacing.xl,
+    marginTop: Spacing.xxl,
+    marginBottom: Spacing.md,
   },
   sectionTitle: {
-    fontSize: 18,
-    fontWeight: '800',
-    color: Colors.textPrimary,
+    ...Typography.h2,
   },
   sectionCaption: {
-    fontSize: 12,
-    color: Colors.textMuted,
-    fontWeight: '600',
+    ...Typography.caption,
   },
   horizontalList: {
-    paddingHorizontal: 20,
+    paddingHorizontal: Spacing.xl,
     gap: 14,
   },
-  cultureCard: {
-    width: 210,
-    backgroundColor: Colors.surface,
-    borderRadius: 18,
-    overflow: 'hidden',
-    borderWidth: 1,
-    borderColor: Colors.border,
-  },
-  cultureCardTop: {
-    height: 100,
-    padding: 12,
-    justifyContent: 'space-between',
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-  },
-  cultureEmoji: {
-    fontSize: 38,
-  },
-  regionChip: {
-    backgroundColor: 'rgba(255,255,255,0.22)',
-    paddingHorizontal: 9,
-    paddingVertical: 4,
-    borderRadius: 10,
-  },
-  regionChipText: {
-    color: Colors.white,
-    fontSize: 11,
-    fontWeight: '700',
-  },
-  cultureCardBody: {
-    padding: 14,
-  },
-  cultureTitle: {
-    fontSize: 15,
-    fontWeight: '700',
-    color: Colors.textPrimary,
-    marginBottom: 4,
-  },
-  cultureSubtitle: {
-    fontSize: 12,
-    color: Colors.textSecondary,
-    lineHeight: 17,
-    marginBottom: 10,
-  },
-  cultureFooter: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-  },
-  cultureMeta: {
-    fontSize: 12,
-    fontWeight: '700',
-    color: Colors.primaryLight,
-  },
   challengeRow: {
-    marginHorizontal: 20,
+    marginHorizontal: Spacing.xl,
     marginBottom: 10,
-    backgroundColor: Colors.surface,
-    borderRadius: 16,
+    borderRadius: Radii.md + 2,
     padding: 14,
     flexDirection: 'row',
     alignItems: 'center',
     borderWidth: 1,
-    borderColor: Colors.border,
   },
   challengeIconBox: {
     width: 46,
     height: 46,
-    borderRadius: 14,
-    backgroundColor: Colors.surfaceAlt,
+    borderRadius: Radii.md,
     alignItems: 'center',
     justifyContent: 'center',
-    marginRight: 12,
+    marginRight: Spacing.md,
   },
   challengeEmoji: {
     fontSize: 24,
@@ -444,20 +406,18 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   challengeTitle: {
+    ...Typography.h3,
     fontSize: 15,
-    fontWeight: '700',
-    color: Colors.textPrimary,
   },
   challengeMeta: {
-    fontSize: 12,
-    color: Colors.textSecondary,
+    ...Typography.caption,
+    fontWeight: '400',
     marginTop: 2,
   },
   playPill: {
     width: 34,
     height: 34,
     borderRadius: 17,
-    backgroundColor: Colors.primary,
     alignItems: 'center',
     justifyContent: 'center',
   },

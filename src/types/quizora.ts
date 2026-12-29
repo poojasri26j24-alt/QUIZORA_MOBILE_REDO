@@ -2,20 +2,13 @@ export type RegionKey = 'Asia' | 'Europe' | 'Americas' | 'Africa';
 
 export type DifficultyLevel = 'Beginner' | 'Intermediate' | 'Explorer';
 
-export interface QuizQuestion {
-  id: string;
-  question: string;
-  options: string[];
-  correctIndex: number;
-  explanation: string;
-}
-
 export interface CulturalFact {
+  id: string;
   title: string;
   description: string;
 }
 
-export interface CultureModule {
+export interface CultureTopic {
   id: string;
   title: string;
   subtitle: string;
@@ -27,7 +20,49 @@ export interface CultureModule {
   gradientColors: [string, string];
   overview: string;
   facts: CulturalFact[];
-  questions: QuizQuestion[];
+  questionCount: number;
+}
+
+export interface QuizQuestion {
+  id: string;
+  topicId: string;
+  question: string;
+  options: string[];
+  correctIndex: number;
+  explanation: string;
+  difficulty?: DifficultyLevel;
+}
+
+export interface QuizScoreRecord {
+  topicId: string;
+  score: number;
+  total: number;
+  accuracy: number;
+  completedAt: string;
+}
+
+export interface QuizResultSummary {
+  topicId: string;
+  score: number;
+  total: number;
+  accuracy: number;
+  xpEarned: number;
+}
+
+export interface BadgeDefinition {
+  id: string;
+  title: string;
+  description: string;
+  icon: 'compass' | 'flame' | 'earth' | 'trophy';
+  requirementType: 'completed_count' | 'streak_days' | 'xp';
+  threshold: number;
+}
+
+export interface UserProgressState {
+  xp: number;
+  streakDays: number;
+  completedTopicIds: string[];
+  quizScores: Record<string, QuizScoreRecord>;
 }
 
 export type RootStackParamList = {

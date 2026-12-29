@@ -10,65 +10,116 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import { Colors } from '../theme/colors';
-import { CULTURE_MODULES } from '../data/culturalData';
-import { useProgress } from '../context/ProgressContext';
-import type { RootStackParamList } from '../types/quizora';
+import { CulturalIllustration, ThemeToggleButton } from '../components';
+import { Radii, Spacing, Typography } from '../constants';
+import { topicService } from '../services';
+import { useProgressStore, useTheme } from '../stores';
+import type { RootStackParamList } from '../types';
 
 type NavProp = NativeStackNavigationProp<RootStackParamList>;
 
 export function QuizzesScreen() {
   const navigation = useNavigation<NavProp>();
-  const { quizScores } = useProgress();
+  const { colors } = useTheme();
+  const { quizScores } = useProgressStore();
+  const topics = topicService.getAllTopics();
 
   return (
-    <SafeAreaView style={styles.safeArea} edges={['top']}>
+    <SafeAreaView
+      style={[styles.safeArea, { backgroundColor: colors.background }]}
+      edges={['top']}
+    >
       <View style={styles.header}>
-        <Text style={styles.title}>Interactive Quizzes</Text>
-        <Text style={styles.subtitle}>Test your cultural knowledge & earn XP</Text>
+        <View style={styles.headerText}>
+          <Text style={[styles.title, { color: colors.textPrimary }]}>
+            Interactive Quizzes
+          </Text>
+          <Text style={[styles.subtitle, { color: colors.textSecondary }]}>
+            Test your cultural knowledge & earn XP
+          </Text>
+        </View>
+        <ThemeToggleButton />
       </View>
 
       <ScrollView
         contentContainerStyle={styles.listContent}
         showsVerticalScrollIndicator={false}
       >
-        {CULTURE_MODULES.map((mod) => {
-          const best = quizScores[mod.id];
+        {topics.map((topic) => {
+          const best = quizScores[topic.id];
           return (
-            <View key={mod.id} style={styles.quizCard}>
+            <View
+              key={topic.id}
+              style={[
+                styles.quizCard,
+                {
+                  backgroundColor: colors.surface,
+                  borderColor: colors.border,
+                },
+              ]}
+            >
               <View style={styles.quizTop}>
-                <View style={styles.emojiCircle}>
-                  <Text style={styles.emoji}>{mod.emoji}</Text>
-                </View>
+                <CulturalIllustration
+                  emoji={topic.emoji}
+                  gradientColors={topic.gradientColors}
+                  size="sm"
+                />
                 <View style={styles.quizInfo}>
-                  <Text style={styles.quizTitle}>{mod.title}</Text>
-                  <Text style={styles.quizMeta}>
-                    {mod.region} · {mod.difficulty} · {mod.questions.length} Questions
+                  <Text
+                    style={[styles.quizTitle, { color: colors.textPrimary }]}
+                  >
+                    {topic.title}
+                  </Text>
+                  <Text
+                    style={[styles.quizMeta, { color: colors.textSecondary }]}
+                  >
+                    {topic.region} · {topic.difficulty} · {topic.questionCount}{' '}
+                    Questions
                   </Text>
                 </View>
               </View>
 
-              <View style={styles.quizFooter}>
+              <View
+                style={[
+                  styles.quizFooter,
+                  { borderTopColor: colors.surfaceAlt },
+                ]}
+              >
                 <View style={styles.scoreBadge}>
                   <Ionicons
-                    name={best ? 'trophy' : 'help-circle-outline'}
-                    size={15}
-                    color={best ? Colors.accent : Colors.textMuted}
+                    name={best ? 'trophy-outline' : 'help-circle-outline'}
+                    size={16}
+                    color={best ? colors.accent : colors.textMuted}
                   />
-                  <Text style={styles.scoreText}>
-                    {best ? `Best: ${best.score}/${best.total}` : `Up to +${mod.xpReward} XP`}
+                  <Text
+                    style={[styles.scoreText, { color: colors.textSecondary }]}
+                  >
+                    {best
+                      ? `Best: ${best.score}/${best.total}`
+                      : `Up to +${topic.xpReward} XP`}
                   </Text>
                 </View>
 
                 <TouchableOpacity
-                  style={styles.startButton}
+                  style={[
+                    styles.startButton,
+                    { backgroundColor: colors.primary },
+                  ]}
                   activeOpacity={0.85}
-                  onPress={() => navigation.navigate('QuizPlay', { moduleId: mod.id })}
+                  onPress={() =>
+                    navigation.navigate('QuizPlay', { moduleId: topic.id })
+                  }
                 >
-                  <Text style={styles.startButtonText}>
+                  <Text
+                    style={[styles.startButtonText, { color: colors.onPrimary }]}
+                  >
                     {best ? 'Retry Quiz' : 'Start Quiz'}
                   </Text>
-                  <Ionicons name="arrow-forward" size={15} color={Colors.white} />
+                  <Ionicons
+                    name="arrow-forward"
+                    size={15}
+                    color={colors.onPrimary}
+                  />
                 </TouchableOpacity>
               </View>
             </View>
@@ -82,63 +133,51 @@ export function QuizzesScreen() {
 const styles = StyleSheet.create({
   safeArea: {
     flex: 1,
-    backgroundColor: Colors.background,
   },
   header: {
-    paddingHorizontal: 20,
-    paddingTop: 12,
-    paddingBottom: 12,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: Spacing.xl,
+    paddingTop: Spacing.md,
+    paddingBottom: Spacing.md,
+  },
+  headerText: {
+    flex: 1,
+    paddingRight: Spacing.md,
   },
   title: {
-    fontSize: 24,
-    fontWeight: '800',
-    color: Colors.textPrimary,
+    ...Typography.h1,
   },
   subtitle: {
-    fontSize: 13,
-    color: Colors.textSecondary,
+    ...Typography.bodySmall,
     marginTop: 2,
   },
   listContent: {
-    paddingHorizontal: 20,
+    paddingHorizontal: Spacing.xl,
     paddingBottom: 28,
-    gap: 12,
+    gap: Spacing.md,
   },
   quizCard: {
-    backgroundColor: Colors.surface,
-    borderRadius: 18,
-    padding: 16,
+    borderRadius: Radii.lg,
+    padding: Spacing.lg,
     borderWidth: 1,
-    borderColor: Colors.border,
   },
   quizTop: {
     flexDirection: 'row',
     alignItems: 'center',
+    gap: Spacing.md,
     marginBottom: 14,
-  },
-  emojiCircle: {
-    width: 48,
-    height: 48,
-    borderRadius: 24,
-    backgroundColor: Colors.surfaceAlt,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginRight: 12,
-  },
-  emoji: {
-    fontSize: 24,
   },
   quizInfo: {
     flex: 1,
   },
   quizTitle: {
-    fontSize: 16,
-    fontWeight: '700',
-    color: Colors.textPrimary,
+    ...Typography.h3,
   },
   quizMeta: {
-    fontSize: 12,
-    color: Colors.textSecondary,
+    ...Typography.caption,
+    fontWeight: '400',
     marginTop: 2,
   },
   quizFooter: {
@@ -146,8 +185,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     borderTopWidth: 1,
-    borderTopColor: Colors.surfaceAlt,
-    paddingTop: 12,
+    paddingTop: Spacing.md,
   },
   scoreBadge: {
     flexDirection: 'row',
@@ -155,21 +193,18 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   scoreText: {
+    ...Typography.caption,
     fontSize: 13,
-    fontWeight: '600',
-    color: Colors.textSecondary,
   },
   startButton: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
-    backgroundColor: Colors.primary,
     paddingHorizontal: 14,
     paddingVertical: 9,
-    borderRadius: 12,
+    borderRadius: Radii.md - 2,
   },
   startButtonText: {
-    color: Colors.white,
     fontSize: 13,
     fontWeight: '700',
   },

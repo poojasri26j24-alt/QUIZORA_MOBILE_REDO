@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React from 'react';
 import {
   ScrollView,
   StyleSheet,
@@ -11,54 +11,59 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import { Colors } from '../theme/colors';
-import { CULTURE_MODULES } from '../data/culturalData';
-import { useProgress } from '../context/ProgressContext';
-import type { RegionKey, RootStackParamList } from '../types/quizora';
+import { ThemeToggleButton, TopicListCard } from '../components';
+import { REGIONS, Radii, Spacing, Typography } from '../constants';
+import { useTopicSearch } from '../hooks';
+import { useProgressStore, useTheme } from '../stores';
+import type { RootStackParamList } from '../types';
 
 type NavProp = NativeStackNavigationProp<RootStackParamList>;
 
-const REGIONS: ('All' | RegionKey)[] = ['All', 'Asia', 'Europe', 'Americas', 'Africa'];
-
 export function ExploreScreen() {
   const navigation = useNavigation<NavProp>();
-  const { completedModuleIds } = useProgress();
-  const [selectedRegion, setSelectedRegion] = useState<'All' | RegionKey>('All');
-  const [query, setQuery] = useState('');
-
-  const filteredModules = useMemo(() => {
-    return CULTURE_MODULES.filter((mod) => {
-      const matchesRegion = selectedRegion === 'All' || mod.region === selectedRegion;
-      const q = query.trim().toLowerCase();
-      const matchesQuery =
-        !q ||
-        mod.title.toLowerCase().includes(q) ||
-        mod.subtitle.toLowerCase().includes(q) ||
-        mod.region.toLowerCase().includes(q);
-      return matchesRegion && matchesQuery;
-    });
-  }, [selectedRegion, query]);
+  const { colors } = useTheme();
+  const { completedTopicIds } = useProgressStore();
+  const { selectedRegion, setSelectedRegion, query, setQuery, filteredTopics } =
+    useTopicSearch('All');
 
   return (
-    <SafeAreaView style={styles.safeArea} edges={['top']}>
+    <SafeAreaView
+      style={[styles.safeArea, { backgroundColor: colors.background }]}
+      edges={['top']}
+    >
       <View style={styles.header}>
-        <Text style={styles.title}>Explore Cultures</Text>
-        <Text style={styles.subtitle}>Curated stories, traditions, and heritage lessons</Text>
+        <View style={styles.headerText}>
+          <Text style={[styles.title, { color: colors.textPrimary }]}>
+            Explore Cultures
+          </Text>
+          <Text style={[styles.subtitle, { color: colors.textSecondary }]}>
+            Curated stories, traditions, and heritage lessons
+          </Text>
+        </View>
+        <ThemeToggleButton />
       </View>
 
       {/* Search Bar */}
-      <View style={styles.searchBox}>
-        <Ionicons name="search" size={18} color={Colors.textMuted} />
+      <View
+        style={[
+          styles.searchBox,
+          {
+            backgroundColor: colors.surface,
+            borderColor: colors.border,
+          },
+        ]}
+      >
+        <Ionicons name="search-outline" size={18} color={colors.textMuted} />
         <TextInput
-          style={styles.searchInput}
+          style={[styles.searchInput, { color: colors.textPrimary }]}
           placeholder="Search regions, traditions, or topics..."
-          placeholderTextColor={Colors.textMuted}
+          placeholderTextColor={colors.textMuted}
           value={query}
           onChangeText={setQuery}
         />
         {query.length > 0 && (
           <TouchableOpacity onPress={() => setQuery('')}>
-            <Ionicons name="close-circle" size={18} color={Colors.textMuted} />
+            <Ionicons name="close-circle" size={18} color={colors.textMuted} />
           </TouchableOpacity>
         )}
       </View>
@@ -75,63 +80,60 @@ export function ExploreScreen() {
           return (
             <TouchableOpacity
               key={region}
-              style={[styles.chip, active && styles.chipActive]}
+              style={[
+                styles.chip,
+                {
+                  backgroundColor: active ? colors.primary : colors.surface,
+                  borderColor: active ? colors.primary : colors.border,
+                },
+              ]}
               onPress={() => setSelectedRegion(region)}
             >
-              <Text style={[styles.chipText, active && styles.chipTextActive]}>{region}</Text>
+              <Text
+                style={[
+                  styles.chipText,
+                  {
+                    color: active ? colors.onPrimary : colors.textSecondary,
+                  },
+                ]}
+              >
+                {region}
+              </Text>
             </TouchableOpacity>
           );
         })}
       </ScrollView>
 
-      {/* Module List */}
+      {/* Topic List */}
       <ScrollView
         contentContainerStyle={styles.listContent}
         showsVerticalScrollIndicator={false}
       >
-        {filteredModules.length === 0 ? (
+        {filteredTopics.length === 0 ? (
           <View style={styles.emptyState}>
-            <Ionicons name="compass-outline" size={42} color={Colors.textMuted} />
-            <Text style={styles.emptyTitle}>No cultural modules found</Text>
-            <Text style={styles.emptySub}>Try clearing your search or choosing another region.</Text>
+            <Ionicons
+              name="compass-outline"
+              size={42}
+              color={colors.textMuted}
+            />
+            <Text style={[styles.emptyTitle, { color: colors.textPrimary }]}>
+              No cultural modules found
+            </Text>
+            <Text style={[styles.emptySub, { color: colors.textSecondary }]}>
+              Try clearing your search or choosing another region.
+            </Text>
           </View>
         ) : (
-          filteredModules.map((mod) => {
-            const done = completedModuleIds.includes(mod.id);
-            return (
-              <TouchableOpacity
-                key={mod.id}
-                style={styles.card}
-                activeOpacity={0.88}
-                onPress={() => navigation.navigate('CultureDetail', { moduleId: mod.id })}
-              >
-                <View style={styles.cardEmojiBox}>
-                  <Text style={styles.cardEmoji}>{mod.emoji}</Text>
-                </View>
-                <View style={styles.cardBody}>
-                  <View style={styles.cardTopRow}>
-                    <Text style={styles.cardRegion}>{mod.region.toUpperCase()}</Text>
-                    {done && (
-                      <View style={styles.doneBadge}>
-                        <Ionicons name="checkmark" size={12} color={Colors.success} />
-                        <Text style={styles.doneText}>Completed</Text>
-                      </View>
-                    )}
-                  </View>
-                  <Text style={styles.cardTitle}>{mod.title}</Text>
-                  <Text style={styles.cardSubtitle} numberOfLines={2}>
-                    {mod.subtitle}
-                  </Text>
-                  <View style={styles.cardMetaRow}>
-                    <Text style={styles.cardMeta}>
-                      {mod.readTimeMinutes} min read · {mod.difficulty}
-                    </Text>
-                    <Text style={styles.cardXp}>+{mod.xpReward} XP</Text>
-                  </View>
-                </View>
-              </TouchableOpacity>
-            );
-          })
+          filteredTopics.map((topic) => (
+            <TopicListCard
+              key={topic.id}
+              topic={topic}
+              isCompleted={completedTopicIds.includes(topic.id)}
+              onPress={() =>
+                navigation.navigate('CultureDetail', { moduleId: topic.id })
+              }
+            />
+          ))
         )}
       </ScrollView>
     </SafeAreaView>
@@ -141,164 +143,76 @@ export function ExploreScreen() {
 const styles = StyleSheet.create({
   safeArea: {
     flex: 1,
-    backgroundColor: Colors.background,
   },
   header: {
-    paddingHorizontal: 20,
-    paddingTop: 12,
-    paddingBottom: 12,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: Spacing.xl,
+    paddingTop: Spacing.md,
+    paddingBottom: Spacing.md,
+  },
+  headerText: {
+    flex: 1,
+    paddingRight: Spacing.md,
   },
   title: {
-    fontSize: 24,
-    fontWeight: '800',
-    color: Colors.textPrimary,
+    ...Typography.h1,
   },
   subtitle: {
-    fontSize: 13,
-    color: Colors.textSecondary,
+    ...Typography.bodySmall,
     marginTop: 2,
   },
   searchBox: {
-    marginHorizontal: 20,
+    marginHorizontal: Spacing.xl,
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: Colors.surface,
-    borderRadius: 14,
+    borderRadius: Radii.md,
     paddingHorizontal: 14,
     paddingVertical: 10,
     borderWidth: 1,
-    borderColor: Colors.border,
-    gap: 8,
+    gap: Spacing.sm,
   },
   searchInput: {
     flex: 1,
     fontSize: 14,
-    color: Colors.textPrimary,
     padding: 0,
   },
   chipScroll: {
     maxHeight: 52,
-    marginTop: 12,
+    marginTop: Spacing.md,
   },
   chipRow: {
-    paddingHorizontal: 20,
-    gap: 8,
+    paddingHorizontal: Spacing.xl,
+    gap: Spacing.sm,
     alignItems: 'center',
   },
   chip: {
     paddingHorizontal: 16,
     paddingVertical: 8,
-    borderRadius: 20,
-    backgroundColor: Colors.surface,
+    borderRadius: Radii.pill,
     borderWidth: 1,
-    borderColor: Colors.border,
-  },
-  chipActive: {
-    backgroundColor: Colors.primary,
-    borderColor: Colors.primary,
   },
   chipText: {
     fontSize: 13,
     fontWeight: '600',
-    color: Colors.textSecondary,
-  },
-  chipTextActive: {
-    color: Colors.white,
   },
   listContent: {
-    paddingHorizontal: 20,
-    paddingTop: 12,
+    paddingHorizontal: Spacing.xl,
+    paddingTop: Spacing.md,
     paddingBottom: 28,
-    gap: 12,
-  },
-  card: {
-    flexDirection: 'row',
-    backgroundColor: Colors.surface,
-    borderRadius: 18,
-    padding: 14,
-    borderWidth: 1,
-    borderColor: Colors.border,
-  },
-  cardEmojiBox: {
-    width: 56,
-    height: 56,
-    borderRadius: 16,
-    backgroundColor: Colors.surfaceAlt,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginRight: 14,
-  },
-  cardEmoji: {
-    fontSize: 28,
-  },
-  cardBody: {
-    flex: 1,
-  },
-  cardTopRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: 4,
-  },
-  cardRegion: {
-    fontSize: 10,
-    fontWeight: '800',
-    letterSpacing: 1,
-    color: Colors.coral,
-  },
-  doneBadge: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 3,
-    backgroundColor: Colors.successSoft,
-    paddingHorizontal: 8,
-    paddingVertical: 2,
-    borderRadius: 10,
-  },
-  doneText: {
-    fontSize: 10,
-    fontWeight: '700',
-    color: Colors.success,
-  },
-  cardTitle: {
-    fontSize: 16,
-    fontWeight: '700',
-    color: Colors.textPrimary,
-  },
-  cardSubtitle: {
-    fontSize: 13,
-    color: Colors.textSecondary,
-    marginTop: 2,
-    lineHeight: 18,
-  },
-  cardMetaRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    marginTop: 10,
-  },
-  cardMeta: {
-    fontSize: 12,
-    color: Colors.textMuted,
-    fontWeight: '600',
-  },
-  cardXp: {
-    fontSize: 12,
-    fontWeight: '800',
-    color: Colors.primary,
+    gap: Spacing.md,
   },
   emptyState: {
     alignItems: 'center',
     paddingVertical: 48,
   },
   emptyTitle: {
-    fontSize: 16,
-    fontWeight: '700',
-    color: Colors.textPrimary,
-    marginTop: 12,
+    ...Typography.h3,
+    marginTop: Spacing.md,
   },
   emptySub: {
-    fontSize: 13,
-    color: Colors.textSecondary,
+    ...Typography.bodySmall,
     marginTop: 4,
     textAlign: 'center',
   },
