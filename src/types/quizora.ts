@@ -66,6 +66,9 @@ export interface UserProgressState {
 }
 
 export type RootStackParamList = {
+  Splash: undefined;
+  Welcome: undefined;
+  Onboarding: undefined;
   MainTabs: undefined;
   CultureDetail: { moduleId: string };
   QuizPlay: { moduleId: string };

@@ -11,6 +11,7 @@ export const REGIONS: ('All' | RegionKey)[] = [
 export const APP_CONFIG = {
   appName: 'QUIZORA',
   tagline: 'CULTURAL LEARNING STUDIO',
+  heroTagline: 'Explore Culture. Learn. Play.',
   passingAccuracyPercent: 70,
   initialXp: 240,
   initialStreakDays: 3,
