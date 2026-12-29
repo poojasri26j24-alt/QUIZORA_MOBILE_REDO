@@ -65,10 +65,34 @@ export function sortTopics(
 }
 
 export function shuffleQuestions(questions: QuizQuestion[]): QuizQuestion[] {
-  const copy = [...questions];
+  const uniqueMap = new Map<string, QuizQuestion>();
+  for (const q of questions) {
+    if (!uniqueMap.has(q.id)) {
+      uniqueMap.set(q.id, q);
+    }
+  }
+  const copy = Array.from(uniqueMap.values());
   for (let i = copy.length - 1; i > 0; i -= 1) {
     const j = Math.floor(Math.random() * (i + 1));
     [copy[i], copy[j]] = [copy[j], copy[i]];
   }
   return copy;
+}
+
+export function shuffleQuestionOptions(question: QuizQuestion): QuizQuestion {
+  const indexed = question.options.map((text, idx) => ({
+    text,
+    isCorrect: idx === question.correctIndex,
+  }));
+
+  for (let i = indexed.length - 1; i > 0; i -= 1) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [indexed[i], indexed[j]] = [indexed[j], indexed[i]];
+  }
+
+  return {
+    ...question,
+    options: indexed.map((item) => item.text),
+    correctIndex: indexed.findIndex((item) => item.isCorrect),
+  };
 }

@@ -37,6 +37,7 @@ export function QuizzesScreen() {
   const [selectedDifficulty, setSelectedDifficulty] =
     useState<QuizDifficultyFilter>('All');
   const [selectedCount, setSelectedCount] = useState<number>(5);
+  const [timerEnabled, setTimerEnabled] = useState<boolean>(false);
 
   const categoryTopics = useMemo(() => {
     if (selectedCategoryId === 'all') return allTopics;
@@ -54,9 +55,7 @@ export function QuizzesScreen() {
   );
 
   const effectiveCount =
-    availableCount === 0
-      ? 0
-      : Math.min(selectedCount, availableCount);
+    availableCount === 0 ? 0 : Math.min(selectedCount, availableCount);
 
   const handleSelectCategory = (catId: 'all' | string) => {
     setSelectedCategoryId(catId);
@@ -65,13 +64,14 @@ export function QuizzesScreen() {
 
   const handleStartCustomQuiz = () => {
     if (effectiveCount === 0) return;
+    const timerParam = timerEnabled ? '&timed=true' : '';
     if (selectedTopicId !== 'all') {
       router.push(
-        `/quiz/${selectedTopicId}?difficulty=${selectedDifficulty}&count=${effectiveCount}`
+        `/quiz/${selectedTopicId}?difficulty=${selectedDifficulty}&count=${effectiveCount}${timerParam}`
       );
     } else {
       router.push(
-        `/quiz/custom?categoryId=${selectedCategoryId}&difficulty=${selectedDifficulty}&count=${effectiveCount}`
+        `/quiz/custom?categoryId=${selectedCategoryId}&difficulty=${selectedDifficulty}&count=${effectiveCount}${timerParam}`
       );
     }
   };
@@ -354,6 +354,35 @@ export function QuizzesScreen() {
             })}
           </View>
 
+          {/* 5. Optional Timer Mode */}
+          <TouchableOpacity
+            style={[
+              styles.timerToggleRow,
+              {
+                backgroundColor: timerEnabled
+                  ? colors.accentSoft
+                  : colors.surfaceAlt,
+                borderColor: timerEnabled ? colors.accent : colors.border,
+              },
+            ]}
+            activeOpacity={0.85}
+            onPress={() => setTimerEnabled((prev) => !prev)}
+          >
+            <Ionicons
+              name={timerEnabled ? 'timer' : 'timer-outline'}
+              size={18}
+              color={timerEnabled ? colors.accent : colors.textSecondary}
+            />
+            <Text style={[styles.timerToggleText, { color: colors.textPrimary }]}>
+              Timed Mode (20s per question)
+            </Text>
+            <Ionicons
+              name={timerEnabled ? 'checkbox' : 'square-outline'}
+              size={20}
+              color={timerEnabled ? colors.accent : colors.textMuted}
+            />
+          </TouchableOpacity>
+
           <TouchableOpacity
             style={[
               styles.launchBtn,
@@ -579,6 +608,21 @@ const styles = StyleSheet.create({
   countOptionText: {
     fontSize: 15,
     fontWeight: '800',
+  },
+  timerToggleRow: {
+    marginTop: Spacing.md,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.sm,
+    paddingHorizontal: 14,
+    paddingVertical: 11,
+    borderRadius: Radii.md,
+    borderWidth: 1,
+  },
+  timerToggleText: {
+    flex: 1,
+    fontSize: 13,
+    fontWeight: '700',
   },
   launchBtn: {
     marginTop: Spacing.lg,

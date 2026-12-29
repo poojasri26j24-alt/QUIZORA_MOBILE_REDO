@@ -1,5 +1,10 @@
 import { BADGE_DEFINITIONS, CULTURE_TOPICS, QUIZ_QUESTIONS } from '../data';
-import { calculateAccuracy, calculateQuizXp, shuffleQuestions } from '../utils';
+import {
+  calculateAccuracy,
+  calculateQuizXp,
+  shuffleQuestionOptions,
+  shuffleQuestions,
+} from '../utils';
 import type {
   BadgeDefinition,
   QuizDifficultyFilter,
@@ -48,7 +53,8 @@ export const quizService = {
     });
 
     const ordered = shuffleQuestions(matching);
-    return limit && limit > 0 ? ordered.slice(0, limit) : ordered;
+    const sliced = limit && limit > 0 ? ordered.slice(0, limit) : ordered;
+    return sliced.map(shuffleQuestionOptions);
   },
 
   getAvailableQuestionCount(params: QuizFilterParams): number {

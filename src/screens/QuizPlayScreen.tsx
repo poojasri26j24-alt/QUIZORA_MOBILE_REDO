@@ -20,6 +20,7 @@ interface QuizPlayScreenProps {
   categoryId?: string;
   difficulty?: QuizDifficultyFilter;
   count?: number;
+  timerEnabled?: boolean;
 }
 
 export function QuizPlayScreen({
@@ -27,6 +28,7 @@ export function QuizPlayScreen({
   categoryId,
   difficulty,
   count,
+  timerEnabled = false,
 }: QuizPlayScreenProps) {
   const { colors } = useTheme();
 
@@ -45,13 +47,23 @@ export function QuizPlayScreen({
     currentQuestion,
     selectedOption,
     hasAnswered,
+    isTimedOut,
     isCorrect,
+    secondsLeft,
+    canGoPrevious,
     finished,
     resultSummary,
     selectOption,
+    goToPrevious,
     goToNext,
     retryQuiz,
-  } = useQuizSession({ moduleId, categoryId, difficulty, count });
+  } = useQuizSession({
+    moduleId,
+    categoryId,
+    difficulty,
+    count,
+    timerEnabled,
+  });
 
   if (finished) {
     const passed = resultSummary.accuracy >= APP_CONFIG.passingAccuracyPercent;
@@ -235,17 +247,50 @@ export function QuizPlayScreen({
           <Text style={[styles.moduleLabel, { color: colors.coral }]}>
             {sessionTitle}
           </Text>
-          <View
-            style={[
-              styles.diffBadge,
-              { backgroundColor: colors.primarySoft },
-            ]}
-          >
-            <Text style={[styles.diffText, { color: colors.primary }]}>
-              {currentQuestion.difficulty}
-            </Text>
+          <View style={styles.badgesRight}>
+            {timerEnabled && (
+              <View
+                style={[
+                  styles.timerBadge,
+                  {
+                    backgroundColor:
+                      secondsLeft <= 5 ? colors.errorSoft : colors.accentSoft,
+                  },
+                ]}
+              >
+                <Ionicons
+                  name="timer-outline"
+                  size={13}
+                  color={secondsLeft <= 5 ? colors.error : colors.accent}
+                />
+                <Text
+                  style={[
+                    styles.timerText,
+                    {
+                      color: secondsLeft <= 5 ? colors.error : colors.accent,
+                    },
+                  ]}
+                >
+                  {secondsLeft}s
+                </Text>
+              </View>
+            )}
+            <View
+              style={[
+                styles.diffBadge,
+                { backgroundColor: colors.primarySoft },
+              ]}
+            >
+              <Text style={[styles.diffText, { color: colors.primary }]}>
+                {currentQuestion.difficulty}
+              </Text>
+            </View>
           </View>
         </View>
+
+        <Text style={[styles.questionNumber, { color: colors.textMuted }]}>
+          Question {currentIndex + 1} of {questions.length}
+        </Text>
         <Text style={[styles.questionText, { color: colors.textPrimary }]}>
           {currentQuestion.question}
         </Text>
@@ -271,15 +316,23 @@ export function QuizPlayScreen({
               {
                 backgroundColor: isCorrect
                   ? colors.successSoft
-                  : colors.accentSoft,
-                borderColor: isCorrect ? colors.success : colors.accent,
+                  : isTimedOut
+                    ? colors.errorSoft
+                    : colors.accentSoft,
+                borderColor: isCorrect
+                  ? colors.success
+                  : isTimedOut
+                    ? colors.error
+                    : colors.accent,
               },
             ]}
           >
             <Text style={[styles.feedbackTitle, { color: colors.textPrimary }]}>
               {isCorrect
                 ? 'Correct! Well done.'
-                : 'Not quite! Here is the cultural insight:'}
+                : isTimedOut
+                  ? 'Time is up! Here is the cultural insight:'
+                  : 'Not quite! Here is the cultural insight:'}
             </Text>
             <Text
               style={[styles.feedbackBody, { color: colors.textSecondary }]}
@@ -290,7 +343,7 @@ export function QuizPlayScreen({
         )}
       </ScrollView>
 
-      {hasAnswered && (
+      {(hasAnswered || canGoPrevious) && (
         <View
           style={[
             styles.bottomBar,
@@ -300,21 +353,49 @@ export function QuizPlayScreen({
             },
           ]}
         >
-          <TouchableOpacity
-            style={[styles.nextButton, { backgroundColor: colors.primary }]}
-            onPress={goToNext}
-          >
-            <Text style={[styles.nextButtonText, { color: colors.onPrimary }]}>
-              {currentIndex + 1 < questions.length
-                ? 'Next Question'
-                : 'See Results'}
-            </Text>
-            <Ionicons
-              name="arrow-forward"
-              size={18}
-              color={colors.onPrimary}
-            />
-          </TouchableOpacity>
+          {canGoPrevious && (
+            <TouchableOpacity
+              style={[
+                styles.prevButton,
+                {
+                  backgroundColor: colors.surfaceAlt,
+                  borderColor: colors.border,
+                },
+              ]}
+              onPress={goToPrevious}
+            >
+              <Ionicons
+                name="arrow-back"
+                size={18}
+                color={colors.textPrimary}
+              />
+              <Text
+                style={[styles.prevButtonText, { color: colors.textPrimary }]}
+              >
+                Previous
+              </Text>
+            </TouchableOpacity>
+          )}
+
+          {hasAnswered && (
+            <TouchableOpacity
+              style={[styles.nextButton, { backgroundColor: colors.primary }]}
+              onPress={goToNext}
+            >
+              <Text
+                style={[styles.nextButtonText, { color: colors.onPrimary }]}
+              >
+                {currentIndex + 1 < questions.length
+                  ? 'Next Question'
+                  : 'See Results'}
+              </Text>
+              <Ionicons
+                name="arrow-forward"
+                size={18}
+                color={colors.onPrimary}
+              />
+            </TouchableOpacity>
+          )}
         </View>
       )}
     </SafeAreaView>
@@ -334,7 +415,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    marginBottom: 10,
+    marginBottom: 8,
     gap: Spacing.sm,
   },
   moduleLabel: {
@@ -342,6 +423,23 @@ const styles = StyleSheet.create({
     fontSize: 13,
     fontWeight: '700',
     flex: 1,
+  },
+  badgesRight: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+  },
+  timerBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    paddingHorizontal: 9,
+    paddingVertical: 3,
+    borderRadius: Radii.pill,
+  },
+  timerText: {
+    fontSize: 11,
+    fontWeight: '800',
   },
   diffBadge: {
     paddingHorizontal: 10,
@@ -351,6 +449,10 @@ const styles = StyleSheet.create({
   diffText: {
     fontSize: 11,
     fontWeight: '700',
+  },
+  questionNumber: {
+    ...Typography.overline,
+    marginBottom: 6,
   },
   questionText: {
     fontSize: 21,
@@ -376,10 +478,27 @@ const styles = StyleSheet.create({
     ...Typography.bodySmall,
   },
   bottomBar: {
+    flexDirection: 'row',
+    gap: Spacing.md,
     padding: Spacing.lg,
     borderTopWidth: 1,
   },
+  prevButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    paddingVertical: 15,
+    paddingHorizontal: 16,
+    borderRadius: Radii.md + 2,
+    borderWidth: 1,
+  },
+  prevButtonText: {
+    fontSize: 15,
+    fontWeight: '700',
+  },
   nextButton: {
+    flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
