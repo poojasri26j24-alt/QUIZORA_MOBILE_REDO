@@ -8,8 +8,18 @@ export interface CulturalFact {
   description: string;
 }
 
+export interface CulturalCategory {
+  id: string;
+  title: string;
+  description: string;
+  emoji: string;
+  gradientColors: [string, string];
+  order: number;
+}
+
 export interface CultureTopic {
   id: string;
+  categoryId: string;
   title: string;
   subtitle: string;
   region: RegionKey;

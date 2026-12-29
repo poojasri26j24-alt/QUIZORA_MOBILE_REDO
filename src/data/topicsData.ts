@@ -3,6 +3,7 @@ import type { CultureTopic } from '../types';
 export const CULTURE_TOPICS: CultureTopic[] = [
   {
     id: 'indian-heritage',
+    categoryId: 'festivals-celebrations',
     title: 'Indian Heritage & Festivals',
     subtitle: 'Colors, classical arts, and timeless traditions',
     region: 'Asia',
@@ -37,6 +38,7 @@ export const CULTURE_TOPICS: CultureTopic[] = [
   },
   {
     id: 'japanese-traditions',
+    categoryId: 'world-culture',
     title: 'Japanese Arts & Mindfulness',
     subtitle: 'Tea ceremonies, seasonal aesthetics, and craft',
     region: 'Asia',
@@ -71,6 +73,7 @@ export const CULTURE_TOPICS: CultureTopic[] = [
   },
   {
     id: 'greek-mediterranean',
+    categoryId: 'monuments-architecture',
     title: 'Greek Heritage & Philosophy',
     subtitle: 'Mythology, democracy, and Mediterranean life',
     region: 'Europe',
@@ -105,6 +108,7 @@ export const CULTURE_TOPICS: CultureTopic[] = [
   },
   {
     id: 'andean-civilizations',
+    categoryId: 'historical-heritage',
     title: 'Andean & Incan Ingenuity',
     subtitle: 'Mountain terraces, textiles, and astronomy',
     region: 'Americas',
@@ -139,6 +143,7 @@ export const CULTURE_TOPICS: CultureTopic[] = [
   },
   {
     id: 'west-african-rhythms',
+    categoryId: 'languages-literature',
     title: 'West African Oral & Textile Arts',
     subtitle: 'Griots, Kente weaving, and rhythmic storytelling',
     region: 'Africa',

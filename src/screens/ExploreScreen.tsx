@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useMemo, useState } from 'react';
 import {
   ScrollView,
   StyleSheet,
@@ -10,16 +10,26 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
-import { ThemeToggleButton, TopicListCard } from '../components';
+import { CategoryCard, ThemeToggleButton, TopicListCard } from '../components';
 import { REGIONS, Radii, Spacing, Typography } from '../constants';
 import { useTopicSearch } from '../hooks';
+import { categoryService } from '../services';
 import { useProgressStore, useTheme } from '../stores';
+
+type LearnViewMode = 'categories' | 'lessons';
 
 export function ExploreScreen() {
   const { colors } = useTheme();
   const { completedTopicIds } = useProgressStore();
+  const [viewMode, setViewMode] = useState<LearnViewMode>('categories');
+
   const { selectedRegion, setSelectedRegion, query, setQuery, filteredTopics } =
     useTopicSearch('All');
+
+  const filteredCategories = useMemo(
+    () => categoryService.searchCategories(query),
+    [query]
+  );
 
   return (
     <SafeAreaView
@@ -29,10 +39,12 @@ export function ExploreScreen() {
       <View style={styles.header}>
         <View style={styles.headerText}>
           <Text style={[styles.title, { color: colors.textPrimary }]}>
-            Explore Cultures
+            Learn Culture
           </Text>
           <Text style={[styles.subtitle, { color: colors.textSecondary }]}>
-            Curated stories, traditions, and heritage lessons
+            {viewMode === 'categories'
+              ? `${filteredCategories.length} cultural learning categories`
+              : 'Curated stories, traditions, and heritage lessons'}
           </Text>
         </View>
         <ThemeToggleButton />
@@ -48,10 +60,14 @@ export function ExploreScreen() {
           },
         ]}
       >
-        <Ionicons name="search-outline" size={18} color={colors.textMuted} />
+        <Ionicons name="search-outline" size={18} color={ColorsMuted(colors)} />
         <TextInput
           style={[styles.searchInput, { color: colors.textPrimary }]}
-          placeholder="Search regions, traditions, or topics..."
+          placeholder={
+            viewMode === 'categories'
+              ? 'Search categories...'
+              : 'Search regions, traditions, or topics...'
+          }
           placeholderTextColor={colors.textMuted}
           value={query}
           onChangeText={setQuery}
@@ -63,48 +79,135 @@ export function ExploreScreen() {
         )}
       </View>
 
-      {/* Region Filter Chips */}
-      <ScrollView
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        style={styles.chipScroll}
-        contentContainerStyle={styles.chipRow}
+      {/* Segmented Switch: Categories vs All Lessons */}
+      <View
+        style={[
+          styles.segmentBar,
+          {
+            backgroundColor: colors.surfaceAlt,
+            borderColor: colors.border,
+          },
+        ]}
       >
-        {REGIONS.map((region) => {
-          const active = region === selectedRegion;
-          return (
-            <TouchableOpacity
-              key={region}
-              style={[
-                styles.chip,
-                {
-                  backgroundColor: active ? colors.primary : colors.surface,
-                  borderColor: active ? colors.primary : colors.border,
-                },
-              ]}
-              onPress={() => setSelectedRegion(region)}
-            >
-              <Text
+        <TouchableOpacity
+          style={[
+            styles.segmentItem,
+            viewMode === 'categories' && {
+              backgroundColor: colors.primary,
+            },
+          ]}
+          onPress={() => setViewMode('categories')}
+        >
+          <Text
+            style={[
+              styles.segmentText,
+              {
+                color:
+                  viewMode === 'categories'
+                    ? colors.onPrimary
+                    : colors.textSecondary,
+              },
+            ]}
+          >
+            Categories (10)
+          </Text>
+        </TouchableOpacity>
+        <TouchableOpacity
+          style={[
+            styles.segmentItem,
+            viewMode === 'lessons' && {
+              backgroundColor: colors.primary,
+            },
+          ]}
+          onPress={() => setViewMode('lessons')}
+        >
+          <Text
+            style={[
+              styles.segmentText,
+              {
+                color:
+                  viewMode === 'lessons'
+                    ? colors.onPrimary
+                    : colors.textSecondary,
+              },
+            ]}
+          >
+            All Lessons
+          </Text>
+        </TouchableOpacity>
+      </View>
+
+      {/* Region Filter Chips (Lessons Mode) */}
+      {viewMode === 'lessons' && (
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          style={styles.chipScroll}
+          contentContainerStyle={styles.chipRow}
+        >
+          {REGIONS.map((region) => {
+            const active = region === selectedRegion;
+            return (
+              <TouchableOpacity
+                key={region}
                 style={[
-                  styles.chipText,
+                  styles.chip,
                   {
-                    color: active ? colors.onPrimary : colors.textSecondary,
+                    backgroundColor: active ? colors.primary : colors.surface,
+                    borderColor: active ? colors.primary : colors.border,
                   },
                 ]}
+                onPress={() => setSelectedRegion(region)}
               >
-                {region}
-              </Text>
-            </TouchableOpacity>
-          );
-        })}
-      </ScrollView>
+                <Text
+                  style={[
+                    styles.chipText,
+                    {
+                      color: active ? colors.onPrimary : colors.textSecondary,
+                    },
+                  ]}
+                >
+                  {region}
+                </Text>
+              </TouchableOpacity>
+            );
+          })}
+        </ScrollView>
+      )}
 
-      {/* Topic List */}
+      {/* List */}
       <ScrollView
         contentContainerStyle={styles.listContent}
         showsVerticalScrollIndicator={false}
       >
-        {filteredTopics.length === 0 ? (
+        {viewMode === 'categories' ? (
+          filteredCategories.length === 0 ? (
+            <View style={styles.emptyState}>
+              <Ionicons
+                name="grid-outline"
+                size={42}
+                color={colors.textMuted}
+              />
+              <Text style={[styles.emptyTitle, { color: colors.textPrimary }]}>
+                No matching categories
+              </Text>
+              <Text style={[styles.emptySub, { color: colors.textSecondary }]}>
+                Try clearing your search to view all 10 categories.
+              </Text>
+            </View>
+          ) : (
+            filteredCategories.map((category) => (
+              <CategoryCard
+                key={category.id}
+                category={category}
+                topicCount={categoryService.getTopicCountForCategory(
+                  category.id
+                )}
+                onPress={() => router.push(`/category/${category.id}`)}
+              />
+            ))
+          )
+        ) : filteredTopics.length === 0 ? (
           <View style={styles.emptyState}>
             <Ionicons
               name="compass-outline"
@@ -131,6 +234,10 @@ export function ExploreScreen() {
       </ScrollView>
     </SafeAreaView>
   );
+}
+
+function ColorsMuted(colors: { textMuted: string }) {
+  return colors.textMuted;
 }
 
 const styles = StyleSheet.create({
@@ -170,6 +277,25 @@ const styles = StyleSheet.create({
     flex: 1,
     fontSize: 14,
     padding: 0,
+  },
+  segmentBar: {
+    marginHorizontal: Spacing.xl,
+    marginTop: Spacing.md,
+    flexDirection: 'row',
+    borderRadius: Radii.md,
+    padding: 4,
+    borderWidth: 1,
+    gap: 4,
+  },
+  segmentItem: {
+    flex: 1,
+    paddingVertical: 8,
+    borderRadius: Radii.sm,
+    alignItems: 'center',
+  },
+  segmentText: {
+    fontSize: 13,
+    fontWeight: '700',
   },
   chipScroll: {
     maxHeight: 52,
