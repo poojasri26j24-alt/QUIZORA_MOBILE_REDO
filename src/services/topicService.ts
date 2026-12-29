@@ -1,6 +1,6 @@
 import { CULTURE_TOPICS, DAILY_SPOTLIGHT } from '../data';
 import { filterTopics } from '../utils';
-import type { CultureTopic, RegionKey } from '../types';
+import type { CultureTopic, RegionKey, UserProgressState } from '../types';
 
 export const topicService = {
   getAllTopics(): CultureTopic[] {
@@ -11,6 +11,31 @@ export const topicService = {
     return (
       CULTURE_TOPICS.find((topic) => topic.id === topicId) ?? CULTURE_TOPICS[0]
     );
+  },
+
+  getContinueLearningTopic(progress: UserProgressState): CultureTopic {
+    if (progress.lastStudiedTopicId) {
+      return this.getTopicById(progress.lastStudiedTopicId);
+    }
+    const nextUncompleted = CULTURE_TOPICS.find(
+      (topic) => !progress.completedTopicIds.includes(topic.id)
+    );
+    return nextUncompleted ?? CULTURE_TOPICS[0];
+  },
+
+  getRecommendedQuizzes(
+    progress: UserProgressState,
+    limit = 3
+  ): CultureTopic[] {
+    const sorted = [...CULTURE_TOPICS].sort((a, b) => {
+      const aDone = progress.completedTopicIds.includes(a.id) ? 1 : 0;
+      const bDone = progress.completedTopicIds.includes(b.id) ? 1 : 0;
+      if (aDone !== bDone) return aDone - bDone;
+      const aAcc = progress.quizScores[a.id]?.accuracy ?? 0;
+      const bAcc = progress.quizScores[b.id]?.accuracy ?? 0;
+      return aAcc - bAcc;
+    });
+    return sorted.slice(0, limit);
   },
 
   getFeaturedChallenges(limit = 3): CultureTopic[] {

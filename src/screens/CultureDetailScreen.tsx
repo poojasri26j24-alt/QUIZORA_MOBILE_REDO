@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import {
   ScrollView,
   StyleSheet,
@@ -12,7 +12,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import { Radii, Spacing, Typography } from '../constants';
 import { topicService } from '../services';
-import { useTheme } from '../stores';
+import { useProgressStore, useTheme } from '../stores';
 
 interface CultureDetailScreenProps {
   moduleId: string;
@@ -20,7 +20,12 @@ interface CultureDetailScreenProps {
 
 export function CultureDetailScreen({ moduleId }: CultureDetailScreenProps) {
   const { colors } = useTheme();
+  const { markTopicStudied } = useProgressStore();
   const topic = topicService.getTopicById(moduleId);
+
+  useEffect(() => {
+    markTopicStudied(topic.id);
+  }, [topic.id]);
 
   const handleBack = () => {
     if (router.canGoBack()) {

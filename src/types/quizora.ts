@@ -60,8 +60,11 @@ export interface BadgeDefinition {
 
 export interface UserProgressState {
   xp: number;
+  dailyXpEarned: number;
+  dailyGoalTargetXp: number;
   streakDays: number;
   completedTopicIds: string[];
+  lastStudiedTopicId: string | null;
   quizScores: Record<string, QuizScoreRecord>;
 }
 

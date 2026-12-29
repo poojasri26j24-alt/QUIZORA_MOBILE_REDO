@@ -4,6 +4,7 @@ import { calculateAccuracy } from '../utils';
 import type { UserProgressState } from '../types';
 
 interface ProgressStoreValue extends UserProgressState {
+  markTopicStudied: (topicId: string) => void;
   recordQuizCompletion: (
     topicId: string,
     score: number,
@@ -19,6 +20,10 @@ export function ProgressProvider({ children }: { children: React.ReactNode }) {
   const [state, setState] = useState<UserProgressState>(() =>
     progressRepository.loadProgress()
   );
+
+  const markTopicStudied = (topicId: string) => {
+    setState((prev) => progressRepository.markTopicStudied(prev, topicId));
+  };
 
   const recordQuizCompletion = (
     topicId: string,
@@ -49,6 +54,7 @@ export function ProgressProvider({ children }: { children: React.ReactNode }) {
     <ProgressContext.Provider
       value={{
         ...state,
+        markTopicStudied,
         recordQuizCompletion,
         resetProgress,
       }}

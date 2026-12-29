@@ -149,41 +149,57 @@ export function ProgressScreen() {
           Quiz Performance
         </Text>
         <View style={styles.listSection}>
-          {Object.values(quizScores).map((record) => {
-            const topic = topicService.getTopicById(record.topicId);
-            return (
-              <View
-                key={record.topicId}
-                style={[
-                  styles.historyRow,
-                  {
-                    backgroundColor: colors.surface,
-                    borderColor: colors.border,
-                  },
-                ]}
-              >
-                <Text style={styles.historyEmoji}>{topic.emoji}</Text>
-                <View style={styles.historyInfo}>
-                  <Text
-                    style={[
-                      styles.historyTitle,
-                      { color: colors.textPrimary },
-                    ]}
-                  >
-                    {topic.title}
-                  </Text>
-                  <Text
-                    style={[styles.historySub, { color: colors.textSecondary }]}
-                  >
-                    Accuracy: {record.accuracy}%
+          {Object.values(quizScores).length === 0 ? (
+            <View
+              style={[
+                styles.historyRow,
+                {
+                  backgroundColor: colors.surface,
+                  borderColor: colors.border,
+                },
+              ]}
+            >
+              <Text style={[styles.historySub, { color: colors.textSecondary }]}>
+                No quizzes completed yet. Take a quiz to see your scores here!
+              </Text>
+            </View>
+          ) : (
+            Object.values(quizScores).map((record) => {
+              const topic = topicService.getTopicById(record.topicId);
+              return (
+                <View
+                  key={record.topicId}
+                  style={[
+                    styles.historyRow,
+                    {
+                      backgroundColor: colors.surface,
+                      borderColor: colors.border,
+                    },
+                  ]}
+                >
+                  <Text style={styles.historyEmoji}>{topic.emoji}</Text>
+                  <View style={styles.historyInfo}>
+                    <Text
+                      style={[
+                        styles.historyTitle,
+                        { color: colors.textPrimary },
+                      ]}
+                    >
+                      {topic.title}
+                    </Text>
+                    <Text
+                      style={[styles.historySub, { color: colors.textSecondary }]}
+                    >
+                      Accuracy: {record.accuracy}%
+                    </Text>
+                  </View>
+                  <Text style={[styles.historyScore, { color: colors.success }]}>
+                    {record.score}/{record.total}
                   </Text>
                 </View>
-                <Text style={[styles.historyScore, { color: colors.success }]}>
-                  {record.score}/{record.total}
-                </Text>
-              </View>
-            );
-          })}
+              );
+            })
+          )}
         </View>
       </ScrollView>
     </SafeAreaView>

@@ -13,8 +13,9 @@ export const APP_CONFIG = {
   tagline: 'CULTURAL LEARNING STUDIO',
   heroTagline: 'Explore Culture. Learn. Play.',
   passingAccuracyPercent: 70,
-  initialXp: 240,
-  initialStreakDays: 3,
+  dailyGoalTargetXp: 150,
+  initialXp: 0,
+  initialStreakDays: 0,
 } as const;
 
 export const RANK_THRESHOLDS = [

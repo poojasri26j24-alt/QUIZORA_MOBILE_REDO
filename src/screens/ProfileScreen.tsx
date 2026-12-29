@@ -191,31 +191,47 @@ export function ProfileScreen() {
           Completed Quizzes
         </Text>
         <View style={styles.listSection}>
-          {Object.values(quizScores).map((record) => {
-            const topic = topicService.getTopicById(record.topicId);
-            return (
-              <View
-                key={record.topicId}
-                style={[
-                  styles.historyRow,
-                  {
-                    backgroundColor: colors.surface,
-                    borderColor: colors.border,
-                  },
-                ]}
-              >
-                <Text style={styles.historyEmoji}>{topic.emoji}</Text>
-                <Text
-                  style={[styles.historyTitle, { color: colors.textPrimary }]}
+          {Object.values(quizScores).length === 0 ? (
+            <View
+              style={[
+                styles.historyRow,
+                {
+                  backgroundColor: colors.surface,
+                  borderColor: colors.border,
+                },
+              ]}
+            >
+              <Text style={[styles.badgeDesc, { color: colors.textSecondary }]}>
+                No quizzes completed yet. Start exploring to earn XP!
+              </Text>
+            </View>
+          ) : (
+            Object.values(quizScores).map((record) => {
+              const topic = topicService.getTopicById(record.topicId);
+              return (
+                <View
+                  key={record.topicId}
+                  style={[
+                    styles.historyRow,
+                    {
+                      backgroundColor: colors.surface,
+                      borderColor: colors.border,
+                    },
+                  ]}
                 >
-                  {topic.title}
-                </Text>
-                <Text style={[styles.historyScore, { color: colors.success }]}>
-                  {record.score}/{record.total}
-                </Text>
-              </View>
-            );
-          })}
+                  <Text style={styles.historyEmoji}>{topic.emoji}</Text>
+                  <Text
+                    style={[styles.historyTitle, { color: colors.textPrimary }]}
+                  >
+                    {topic.title}
+                  </Text>
+                  <Text style={[styles.historyScore, { color: colors.success }]}>
+                    {record.score}/{record.total}
+                  </Text>
+                </View>
+              );
+            })
+          )}
         </View>
       </ScrollView>
     </SafeAreaView>

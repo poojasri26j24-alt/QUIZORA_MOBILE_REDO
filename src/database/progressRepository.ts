@@ -3,10 +3,14 @@ import type { QuizScoreRecord, UserProgressState } from '../types';
 
 /**
  * Repository abstraction for user progress persistence.
- * Backed by an in-memory store in Phase 2, ready for SQLite / AsyncStorage integration.
+ * Starts with clean zeroed state so all displayed metrics reflect real user activity.
  */
 export interface IProgressRepository {
   loadProgress(): UserProgressState;
+  markTopicStudied(
+    currentState: UserProgressState,
+    topicId: string
+  ): UserProgressState;
   saveQuizResult(
     currentState: UserProgressState,
     record: QuizScoreRecord,
@@ -17,17 +21,12 @@ export interface IProgressRepository {
 
 const DEFAULT_STATE: UserProgressState = {
   xp: APP_CONFIG.initialXp,
+  dailyXpEarned: 0,
+  dailyGoalTargetXp: APP_CONFIG.dailyGoalTargetXp,
   streakDays: APP_CONFIG.initialStreakDays,
-  completedTopicIds: ['indian-heritage'],
-  quizScores: {
-    'indian-heritage': {
-      topicId: 'indian-heritage',
-      score: 3,
-      total: 3,
-      accuracy: 100,
-      completedAt: new Date().toISOString(),
-    },
-  },
+  completedTopicIds: [],
+  lastStudiedTopicId: null,
+  quizScores: {},
 };
 
 class InMemoryProgressRepository implements IProgressRepository {
@@ -39,6 +38,17 @@ class InMemoryProgressRepository implements IProgressRepository {
       completedTopicIds: [...this.state.completedTopicIds],
       quizScores: { ...this.state.quizScores },
     };
+  }
+
+  markTopicStudied(
+    currentState: UserProgressState,
+    topicId: string
+  ): UserProgressState {
+    this.state = {
+      ...currentState,
+      lastStudiedTopicId: topicId,
+    };
+    return this.loadProgress();
   }
 
   saveQuizResult(
@@ -54,10 +64,18 @@ class InMemoryProgressRepository implements IProgressRepository {
       ? currentState.completedTopicIds
       : [...currentState.completedTopicIds, record.topicId];
 
+    const nextStreak =
+      currentState.streakDays === 0 && xpEarned > 0
+        ? 1
+        : currentState.streakDays;
+
     this.state = {
       ...currentState,
       xp: currentState.xp + xpEarned,
+      dailyXpEarned: currentState.dailyXpEarned + xpEarned,
+      streakDays: nextStreak,
       completedTopicIds: nextCompleted,
+      lastStudiedTopicId: record.topicId,
       quizScores: {
         ...currentState.quizScores,
         [record.topicId]: bestRecord,
@@ -70,8 +88,8 @@ class InMemoryProgressRepository implements IProgressRepository {
   resetProgress(): UserProgressState {
     this.state = {
       ...DEFAULT_STATE,
-      completedTopicIds: [...DEFAULT_STATE.completedTopicIds],
-      quizScores: { ...DEFAULT_STATE.quizScores },
+      completedTopicIds: [],
+      quizScores: {},
     };
     return this.loadProgress();
   }
