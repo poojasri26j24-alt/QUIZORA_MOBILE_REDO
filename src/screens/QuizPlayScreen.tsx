@@ -13,12 +13,21 @@ import { QuizOptionButton, QuizProgressBar } from '../components';
 import { APP_CONFIG, Radii, Spacing, Typography } from '../constants';
 import { useQuizSession } from '../hooks';
 import { useTheme } from '../stores';
+import type { QuizDifficultyFilter } from '../types';
 
 interface QuizPlayScreenProps {
   moduleId: string;
+  categoryId?: string;
+  difficulty?: QuizDifficultyFilter;
+  count?: number;
 }
 
-export function QuizPlayScreen({ moduleId }: QuizPlayScreenProps) {
+export function QuizPlayScreen({
+  moduleId,
+  categoryId,
+  difficulty,
+  count,
+}: QuizPlayScreenProps) {
   const { colors } = useTheme();
 
   const handleBack = () => {
@@ -28,8 +37,9 @@ export function QuizPlayScreen({ moduleId }: QuizPlayScreenProps) {
       router.replace('/(tabs)/quiz');
     }
   };
+
   const {
-    topic,
+    sessionTitle,
     questions,
     currentIndex,
     currentQuestion,
@@ -41,7 +51,7 @@ export function QuizPlayScreen({ moduleId }: QuizPlayScreenProps) {
     selectOption,
     goToNext,
     retryQuiz,
-  } = useQuizSession(moduleId);
+  } = useQuizSession({ moduleId, categoryId, difficulty, count });
 
   if (finished) {
     const passed = resultSummary.accuracy >= APP_CONFIG.passingAccuracyPercent;
@@ -66,7 +76,7 @@ export function QuizPlayScreen({ moduleId }: QuizPlayScreenProps) {
             <Text
               style={[styles.resultSubtitle, { color: colors.textSecondary }]}
             >
-              {topic.title}
+              {sessionTitle}
             </Text>
 
             <View style={styles.resultStats}>
@@ -161,7 +171,50 @@ export function QuizPlayScreen({ moduleId }: QuizPlayScreenProps) {
   }
 
   if (!currentQuestion) {
-    return null;
+    return (
+      <SafeAreaView
+        style={[styles.safeArea, { backgroundColor: colors.background }]}
+      >
+        <View style={styles.resultContainer}>
+          <View
+            style={[
+              styles.resultCard,
+              {
+                backgroundColor: colors.surface,
+                borderColor: colors.border,
+              },
+            ]}
+          >
+            <Ionicons
+              name="help-circle-outline"
+              size={44}
+              color={colors.textMuted}
+            />
+            <Text style={[styles.resultTitle, { color: colors.textPrimary }]}>
+              No Questions Found
+            </Text>
+            <Text
+              style={[styles.resultSubtitle, { color: colors.textSecondary }]}
+            >
+              Try selecting a different difficulty or category.
+            </Text>
+            <TouchableOpacity
+              style={[
+                styles.primaryAction,
+                { backgroundColor: colors.primary },
+              ]}
+              onPress={handleBack}
+            >
+              <Text
+                style={[styles.primaryActionText, { color: colors.onPrimary }]}
+              >
+                Back to Quiz Hub
+              </Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+      </SafeAreaView>
+    );
   }
 
   return (
@@ -178,9 +231,21 @@ export function QuizPlayScreen({ moduleId }: QuizPlayScreenProps) {
         contentContainerStyle={styles.quizContent}
         showsVerticalScrollIndicator={false}
       >
-        <Text style={[styles.moduleLabel, { color: colors.coral }]}>
-          {topic.emoji} {topic.title}
-        </Text>
+        <View style={styles.metaRow}>
+          <Text style={[styles.moduleLabel, { color: colors.coral }]}>
+            {sessionTitle}
+          </Text>
+          <View
+            style={[
+              styles.diffBadge,
+              { backgroundColor: colors.primarySoft },
+            ]}
+          >
+            <Text style={[styles.diffText, { color: colors.primary }]}>
+              {currentQuestion.difficulty}
+            </Text>
+          </View>
+        </View>
         <Text style={[styles.questionText, { color: colors.textPrimary }]}>
           {currentQuestion.question}
         </Text>
@@ -265,11 +330,27 @@ const styles = StyleSheet.create({
     paddingTop: 10,
     paddingBottom: 28,
   },
+  metaRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: 10,
+    gap: Spacing.sm,
+  },
   moduleLabel: {
     ...Typography.caption,
     fontSize: 13,
     fontWeight: '700',
-    marginBottom: 10,
+    flex: 1,
+  },
+  diffBadge: {
+    paddingHorizontal: 10,
+    paddingVertical: 3,
+    borderRadius: Radii.pill,
+  },
+  diffText: {
+    fontSize: 11,
+    fontWeight: '700',
   },
   questionText: {
     fontSize: 21,
@@ -332,6 +413,7 @@ const styles = StyleSheet.create({
     ...Typography.bodySmall,
     marginTop: 4,
     marginBottom: 22,
+    textAlign: 'center',
   },
   resultStats: {
     flexDirection: 'row',

@@ -1,13 +1,51 @@
 import { useMemo, useState } from 'react';
-import { quizService, topicService } from '../services';
+import { categoryService, quizService, topicService } from '../services';
 import { useProgressStore } from '../stores';
+import type { QuizDifficultyFilter } from '../types';
 
-export function useQuizSession(topicId: string) {
-  const topic = useMemo(() => topicService.getTopicById(topicId), [topicId]);
-  const questions = useMemo(
-    () => quizService.getQuestionsByTopicId(topic.id),
-    [topic.id]
+export interface QuizSessionOptions {
+  moduleId: string;
+  categoryId?: string;
+  difficulty?: QuizDifficultyFilter;
+  count?: number;
+}
+
+export function useQuizSession({
+  moduleId,
+  categoryId = 'all',
+  difficulty = 'All',
+  count,
+}: QuizSessionOptions) {
+  const isCustomQuiz = moduleId === 'custom';
+  const topic = useMemo(
+    () => topicService.getTopicById(isCustomQuiz ? 'indian-heritage' : moduleId),
+    [isCustomQuiz, moduleId]
   );
+
+  const sessionTitle = useMemo(() => {
+    if (!isCustomQuiz) return `${topic.emoji} ${topic.title}`;
+    if (categoryId !== 'all') {
+      const cat = categoryService.getCategoryById(categoryId);
+      return `${cat.emoji} ${cat.title} (${difficulty})`;
+    }
+    return `🌍 Cultural Mix (${difficulty})`;
+  }, [isCustomQuiz, topic, categoryId, difficulty]);
+
+  const questions = useMemo(
+    () =>
+      quizService.getFilteredQuestions({
+        categoryId: isCustomQuiz ? categoryId : 'all',
+        topicId: isCustomQuiz ? 'all' : topic.id,
+        difficulty,
+        limit: count,
+      }),
+    [isCustomQuiz, categoryId, topic.id, difficulty, count]
+  );
+
+  const maxXpReward = isCustomQuiz
+    ? Math.max(80, questions.length * 40)
+    : topic.xpReward;
+
   const { recordQuizCompletion } = useProgressStore();
 
   const [currentIndex, setCurrentIndex] = useState(0);
@@ -37,13 +75,13 @@ export function useQuizSession(topicId: string) {
       return;
     }
     const result = quizService.buildQuizResult(
-      topic.id,
+      isCustomQuiz ? currentQuestion?.topicId ?? topic.id : topic.id,
       score,
       questions.length,
-      topic.xpReward
+      maxXpReward
     );
     recordQuizCompletion(
-      topic.id,
+      result.topicId,
       result.score,
       result.total,
       result.xpEarned
@@ -64,13 +102,13 @@ export function useQuizSession(topicId: string) {
         topic.id,
         score,
         questions.length,
-        topic.xpReward
+        maxXpReward
       ),
-    [topic.id, topic.xpReward, score, questions.length]
+    [topic.id, maxXpReward, score, questions.length]
   );
 
   return {
-    topic,
+    sessionTitle,
     questions,
     currentIndex,
     currentQuestion,

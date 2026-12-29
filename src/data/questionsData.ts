@@ -1,10 +1,11 @@
 import type { QuizQuestion } from '../types';
 
 export const QUIZ_QUESTIONS: QuizQuestion[] = [
-  // Indian Heritage & Festivals
+  // Indian Heritage & Unity
   {
     id: 'ind-q1',
     topicId: 'indian-heritage',
+    difficulty: 'Easy',
     question:
       'Which traditional floor art is created with colored powders or flower petals during Indian festivals?',
     options: ['Origami', 'Rangoli', 'Fresco', 'Ikebana'],
@@ -15,32 +16,35 @@ export const QUIZ_QUESTIONS: QuizQuestion[] = [
   {
     id: 'ind-q2',
     topicId: 'indian-heritage',
+    difficulty: 'Medium',
     question:
-      'Bharatanatyam, one of India’s oldest classical dance forms, originated in which region?',
-    options: ['Tamil Nadu', 'Punjab', 'Assam', 'Rajasthan'],
-    correctIndex: 0,
+      'How many official languages are recognized in the Indian Constitution?',
+    options: ['14', '18', '22', '28'],
+    correctIndex: 2,
     explanation:
-      'Bharatanatyam originated in the temples of Tamil Nadu and is renowned for its sculptural poses and expressive storytelling.',
+      'The Eighth Schedule of the Indian Constitution recognizes 22 official languages alongside hundreds of dialects.',
   },
   {
     id: 'ind-q3',
     topicId: 'indian-heritage',
-    question: 'What do the small clay oil lamps lit during Diwali represent?',
+    difficulty: 'Hard',
+    question: 'What does the Sanskrit phrase "Atithi Devo Bhava" mean?',
     options: [
-      'Harvest rainfall',
-      'Victory of light over darkness',
-      'Winter solstice',
-      'Maritime trade',
+      'Knowledge is eternal',
+      'The guest is like God',
+      'Protect the rivers',
+      'Truth always wins',
     ],
     correctIndex: 1,
     explanation:
-      'Lighting diyas symbolizes inner light, knowledge, and the victory of good over evil.',
+      'Atithi Devo Bhava teaches families and communities to welcome visitors with warmth and respect.',
   },
 
   // Japanese Arts & Mindfulness
   {
     id: 'jpn-q1',
     topicId: 'japanese-traditions',
+    difficulty: 'Medium',
     question:
       'What is the Japanese art of repairing broken pottery with gold-dusted lacquer called?',
     options: ['Ikebana', 'Kintsugi', 'Origami', 'Ukiyo-e'],
@@ -51,6 +55,7 @@ export const QUIZ_QUESTIONS: QuizQuestion[] = [
   {
     id: 'jpn-q2',
     topicId: 'japanese-traditions',
+    difficulty: 'Hard',
     question:
       'Which Japanese aesthetic celebrates beauty in imperfection and impermanence?',
     options: ['Wabi-sabi', 'Bushido', 'Kaizen', 'Shinkansen'],
@@ -61,6 +66,7 @@ export const QUIZ_QUESTIONS: QuizQuestion[] = [
   {
     id: 'jpn-q3',
     topicId: 'japanese-traditions',
+    difficulty: 'Easy',
     question:
       'In traditional Japanese tea ceremonies (Chado), which powdered green tea is whisked?',
     options: ['Oolong', 'Matcha', 'Darjeeling', 'Rooibos'],
@@ -69,10 +75,11 @@ export const QUIZ_QUESTIONS: QuizQuestion[] = [
       'Finely ground shade-grown green tea leaves—matcha—are whisked with a bamboo chasen.',
   },
 
-  // Greek Heritage & Philosophy
+  // Greek Heritage & Architecture
   {
     id: 'grk-q1',
     topicId: 'greek-mediterranean',
+    difficulty: 'Medium',
     question: 'What does the Greek cultural concept of "Philoxenia" mean?',
     options: [
       'Love of music',
@@ -87,6 +94,7 @@ export const QUIZ_QUESTIONS: QuizQuestion[] = [
   {
     id: 'grk-q2',
     topicId: 'greek-mediterranean',
+    difficulty: 'Easy',
     question: 'Which ancient Greek monument sits atop the Acropolis of Athens?',
     options: ['The Colosseum', 'The Parthenon', 'The Alhambra', 'Petra'],
     correctIndex: 1,
@@ -96,6 +104,7 @@ export const QUIZ_QUESTIONS: QuizQuestion[] = [
   {
     id: 'grk-q3',
     topicId: 'greek-mediterranean',
+    difficulty: 'Easy',
     question: 'How often were the ancient Olympic Games held in Olympia?',
     options: ['Every year', 'Every 2 years', 'Every 4 years', 'Every 10 years'],
     correctIndex: 2,
@@ -107,6 +116,7 @@ export const QUIZ_QUESTIONS: QuizQuestion[] = [
   {
     id: 'and-q1',
     topicId: 'andean-civilizations',
+    difficulty: 'Medium',
     question: 'What was a "Quipu" used for in the Inca Empire?',
     options: [
       'Brewing herbal tea',
@@ -121,6 +131,7 @@ export const QUIZ_QUESTIONS: QuizQuestion[] = [
   {
     id: 'and-q2',
     topicId: 'andean-civilizations',
+    difficulty: 'Hard',
     question: 'What does the Andean principle of "Ayni" emphasize?',
     options: [
       'Individual competition',
@@ -137,6 +148,7 @@ export const QUIZ_QUESTIONS: QuizQuestion[] = [
   {
     id: 'waf-q1',
     topicId: 'west-african-rhythms',
+    difficulty: 'Medium',
     question: 'In West African societies, what is the primary role of a "Griot"?',
     options: [
       'Stone mason',
@@ -151,6 +163,7 @@ export const QUIZ_QUESTIONS: QuizQuestion[] = [
   {
     id: 'waf-q2',
     topicId: 'west-african-rhythms',
+    difficulty: 'Hard',
     question:
       'Which traditional West African instrument is a 21-string bridge-harp?',
     options: ['Sitar', 'Kora', 'Mandolin', 'Balalaika'],
@@ -163,6 +176,7 @@ export const QUIZ_QUESTIONS: QuizQuestion[] = [
   {
     id: 'tam-q1',
     topicId: 'tamil-sangam-heritage',
+    difficulty: 'Easy',
     question:
       'In which historic Tamil city did ancient Sangam poets gather to compose classic literature?',
     options: ['Madurai', 'Jaipur', 'Kochi', 'Pune'],
@@ -173,6 +187,7 @@ export const QUIZ_QUESTIONS: QuizQuestion[] = [
   {
     id: 'tam-q2',
     topicId: 'tamil-sangam-heritage',
+    difficulty: 'Medium',
     question:
       'Which Chola king built the famous Brihadeeswarar Temple in Thanjavur?',
     options: ['Ashoka', 'Rajaraja Chola I', 'Krishnadevaraya', 'Harsha'],
@@ -185,6 +200,7 @@ export const QUIZ_QUESTIONS: QuizQuestion[] = [
   {
     id: 'fes-q1',
     topicId: 'diwali-pongal-festivals',
+    difficulty: 'Easy',
     question:
       'Which four-day harvest festival in Tamil Nadu gives thanks to the Sun, farmers, and cattle?',
     options: ['Holi', 'Pongal', 'Onam', 'Lohri'],
@@ -195,6 +211,7 @@ export const QUIZ_QUESTIONS: QuizQuestion[] = [
   {
     id: 'fes-q2',
     topicId: 'diwali-pongal-festivals',
+    difficulty: 'Easy',
     question: 'What does lighting clay diyas during Diwali symbolize?',
     options: [
       'The arrival of monsoon',
@@ -209,6 +226,7 @@ export const QUIZ_QUESTIONS: QuizQuestion[] = [
   {
     id: 'fes-q3',
     topicId: 'diwali-pongal-festivals',
+    difficulty: 'Easy',
     question: 'Which festival welcomes spring with natural colored powders?',
     options: ['Holi', 'Pongal', 'Bihu', 'Navratri'],
     correctIndex: 0,
@@ -220,6 +238,7 @@ export const QUIZ_QUESTIONS: QuizQuestion[] = [
   {
     id: 'fod-q1',
     topicId: 'indian-spices-culinary',
+    difficulty: 'Easy',
     question:
       'Why are festive meals in South India traditionally served on fresh banana leaves?',
     options: [
@@ -235,6 +254,7 @@ export const QUIZ_QUESTIONS: QuizQuestion[] = [
   {
     id: 'fod-q2',
     topicId: 'indian-spices-culinary',
+    difficulty: 'Medium',
     question:
       'Which spice native to India’s Malabar Coast was nicknamed "black gold" in ancient trade?',
     options: ['Saffron', 'Black pepper', 'Cinnamon', 'Vanilla'],
@@ -247,6 +267,7 @@ export const QUIZ_QUESTIONS: QuizQuestion[] = [
   {
     id: 'per-q1',
     topicId: 'thiruvalluvar-tagore',
+    difficulty: 'Medium',
     question: 'How many two-line couplets are in Thiruvalluvar’s Thirukkural?',
     options: ['500', '1,330', '2,500', '108'],
     correctIndex: 1,
@@ -256,6 +277,7 @@ export const QUIZ_QUESTIONS: QuizQuestion[] = [
   {
     id: 'per-q2',
     topicId: 'thiruvalluvar-tagore',
+    difficulty: 'Hard',
     question:
       'In 1913, Rabindranath Tagore won the Nobel Prize in Literature for which poetry collection?',
     options: ['Gitanjali', 'Ramayana', 'Panchatantra', 'Arthashastra'],
@@ -268,6 +290,7 @@ export const QUIZ_QUESTIONS: QuizQuestion[] = [
   {
     id: 'art-q1',
     topicId: 'bharatanatyam-kathak',
+    difficulty: 'Easy',
     question:
       'In Indian classical dance, what are expressive hand gestures used for storytelling called?',
     options: ['Mudras', 'Origami', 'Frescoes', 'Sonnets'],
@@ -278,6 +301,7 @@ export const QUIZ_QUESTIONS: QuizQuestion[] = [
   {
     id: 'art-q2',
     topicId: 'bharatanatyam-kathak',
+    difficulty: 'Medium',
     question:
       'Which northern Indian classical dance is famous for rapid spins and ankle bells (ghungroo)?',
     options: ['Kathak', 'Bharatanatyam', 'Manipuri', 'Mohiniyattam'],

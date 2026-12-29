@@ -1,15 +1,58 @@
-import { BADGE_DEFINITIONS, QUIZ_QUESTIONS } from '../data';
-import { calculateAccuracy, calculateQuizXp } from '../utils';
+import { BADGE_DEFINITIONS, CULTURE_TOPICS, QUIZ_QUESTIONS } from '../data';
+import { calculateAccuracy, calculateQuizXp, shuffleQuestions } from '../utils';
 import type {
   BadgeDefinition,
+  QuizDifficultyFilter,
   QuizQuestion,
   QuizResultSummary,
   UserProgressState,
 } from '../types';
 
+export interface QuizFilterParams {
+  categoryId?: string;
+  topicId?: string;
+  difficulty?: QuizDifficultyFilter;
+  limit?: number;
+}
+
 export const quizService = {
   getQuestionsByTopicId(topicId: string): QuizQuestion[] {
     return QUIZ_QUESTIONS.filter((q) => q.topicId === topicId);
+  },
+
+  getFilteredQuestions({
+    categoryId = 'all',
+    topicId = 'all',
+    difficulty = 'All',
+    limit,
+  }: QuizFilterParams): QuizQuestion[] {
+    const allowedTopicIds =
+      topicId !== 'all'
+        ? new Set([topicId])
+        : categoryId !== 'all'
+          ? new Set(
+              CULTURE_TOPICS.filter((t) => t.categoryId === categoryId).map(
+                (t) => t.id
+              )
+            )
+          : null;
+
+    const matching = QUIZ_QUESTIONS.filter((q) => {
+      if (allowedTopicIds && !allowedTopicIds.has(q.topicId)) {
+        return false;
+      }
+      if (difficulty !== 'All' && q.difficulty !== difficulty) {
+        return false;
+      }
+      return true;
+    });
+
+    const ordered = shuffleQuestions(matching);
+    return limit && limit > 0 ? ordered.slice(0, limit) : ordered;
+  },
+
+  getAvailableQuestionCount(params: QuizFilterParams): number {
+    return this.getFilteredQuestions({ ...params, limit: undefined }).length;
   },
 
   evaluateAnswer(question: QuizQuestion, selectedIndex: number): boolean {

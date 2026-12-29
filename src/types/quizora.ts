@@ -37,6 +37,9 @@ export interface CultureTopic {
   questionCount: number;
 }
 
+export type QuizDifficulty = 'Easy' | 'Medium' | 'Hard';
+export type QuizDifficultyFilter = 'All' | QuizDifficulty;
+
 export interface QuizQuestion {
   id: string;
   topicId: string;
@@ -44,7 +47,7 @@ export interface QuizQuestion {
   options: string[];
   correctIndex: number;
   explanation: string;
-  difficulty?: DifficultyLevel;
+  difficulty: QuizDifficulty;
 }
 
 export interface QuizScoreRecord {
