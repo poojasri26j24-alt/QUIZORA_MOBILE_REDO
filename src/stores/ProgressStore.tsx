@@ -2,6 +2,7 @@ import React, { createContext, useContext, useEffect, useState } from 'react';
 import { progressRepository } from '../database';
 import { calculateAccuracy } from '../utils';
 import type {
+  AppSettings,
   QuizHistoryEntry,
   UserProfileInfo,
   UserProgressState,
@@ -9,6 +10,8 @@ import type {
 
 interface ProgressStoreValue extends UserProgressState {
   updateProfile: (profile: UserProfileInfo) => void;
+  updateSettings: (partial: Partial<AppSettings>) => void;
+  clearBookmarks: () => void;
   markTopicStudied: (topicId: string) => void;
   toggleBookmark: (topicId: string) => void;
   toggleTopicCompleted: (topicId: string) => void;
@@ -48,6 +51,14 @@ export function ProgressProvider({ children }: { children: React.ReactNode }) {
 
   const updateProfile = (profile: UserProfileInfo) => {
     setState((prev) => progressRepository.updateProfile(prev, profile));
+  };
+
+  const updateSettings = (partial: Partial<AppSettings>) => {
+    setState((prev) => progressRepository.updateSettings(prev, partial));
+  };
+
+  const clearBookmarks = () => {
+    setState((prev) => progressRepository.clearBookmarks(prev));
   };
 
   const markTopicStudied = (topicId: string) => {
@@ -109,6 +120,8 @@ export function ProgressProvider({ children }: { children: React.ReactNode }) {
       value={{
         ...state,
         updateProfile,
+        updateSettings,
+        clearBookmarks,
         markTopicStudied,
         toggleBookmark,
         toggleTopicCompleted,

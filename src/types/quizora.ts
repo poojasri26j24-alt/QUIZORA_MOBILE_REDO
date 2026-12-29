@@ -123,8 +123,14 @@ export interface UserProfileInfo {
   avatar: string;
 }
 
+export interface AppSettings {
+  soundEnabled: boolean;
+  notificationsEnabled: boolean;
+}
+
 export interface UserProgressState {
   profile: UserProfileInfo;
+  settings: AppSettings;
   xp: number;
   dailyXpEarned: number;
   dailyGoalTargetXp: number;

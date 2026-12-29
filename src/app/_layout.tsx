@@ -39,6 +39,7 @@ function RootStackShell() {
         <Stack.Screen name="onboarding" />
         <Stack.Screen name="(tabs)" />
         <Stack.Screen name="challenges" />
+        <Stack.Screen name="settings" />
         <Stack.Screen name="category/[categoryId]" />
         <Stack.Screen name="culture/[moduleId]" />
         <Stack.Screen name="quiz/[moduleId]" />

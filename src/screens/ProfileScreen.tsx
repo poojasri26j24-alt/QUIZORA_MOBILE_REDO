@@ -12,6 +12,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
+import { router } from 'expo-router';
 import { Radii, Spacing, Typography } from '../constants';
 import { quizService, topicService } from '../services';
 import { useProgressStore, useTheme } from '../stores';
@@ -73,6 +74,14 @@ export function ProfileScreen() {
           colors={['#1F1630', '#4A3366']}
           style={styles.profileBanner}
         >
+          <TouchableOpacity
+            style={styles.settingsButton}
+            activeOpacity={0.85}
+            onPress={() => router.push('/settings')}
+          >
+            <Ionicons name="settings-outline" size={18} color="#FFFFFF" />
+          </TouchableOpacity>
+
           <TouchableOpacity
             style={styles.editButton}
             activeOpacity={0.85}
@@ -472,6 +481,17 @@ const styles = StyleSheet.create({
     padding: Spacing.xxl,
     alignItems: 'center',
     position: 'relative',
+  },
+  settingsButton: {
+    position: 'absolute',
+    top: 14,
+    left: 14,
+    width: 34,
+    height: 34,
+    borderRadius: 17,
+    backgroundColor: 'rgba(255,255,255,0.18)',
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   editButton: {
     position: 'absolute',

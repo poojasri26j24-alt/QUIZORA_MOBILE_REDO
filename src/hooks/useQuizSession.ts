@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { Vibration } from 'react-native';
 import { categoryService, quizService, topicService } from '../services';
 import { useProgressStore } from '../stores';
 import type { QuizDifficultyFilter } from '../types';
@@ -55,6 +56,7 @@ export function useQuizSession({
     : topic.xpReward;
 
   const {
+    settings,
     recordQuizCompletion,
     completeChallenge,
     completedChallengeIds,
@@ -143,6 +145,9 @@ export function useQuizSession({
 
   const selectOption = (optionIndex: number) => {
     if (hasAnswered || !currentQuestion) return;
+    if (settings.soundEnabled) {
+      Vibration.vibrate(25);
+    }
     setAnswersByQuestionId((prev) => ({
       ...prev,
       [currentQuestion.id]: optionIndex,

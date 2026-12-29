@@ -1,10 +1,19 @@
-import React, { createContext, useContext, useMemo, useState } from 'react';
+import React, {
+  createContext,
+  useContext,
+  useEffect,
+  useMemo,
+  useState,
+} from 'react';
 import { useColorScheme } from 'react-native';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import {
   DarkThemeColors,
   LightThemeColors,
   type ThemeColors,
 } from '../constants';
+
+const THEME_STORAGE_KEY = '@quizora/theme_mode_v1';
 
 export type ThemeMode = 'light' | 'dark';
 
@@ -24,15 +33,33 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
     systemScheme === 'dark' ? 'dark' : 'light'
   );
 
+  useEffect(() => {
+    let mounted = true;
+    AsyncStorage.getItem(THEME_STORAGE_KEY)
+      .then((saved) => {
+        if (mounted && (saved === 'light' || saved === 'dark')) {
+          setMode(saved);
+        }
+      })
+      .catch(() => undefined);
+    return () => {
+      mounted = false;
+    };
+  }, []);
+
+  const persistMode = (nextMode: ThemeMode) => {
+    setMode(nextMode);
+    AsyncStorage.setItem(THEME_STORAGE_KEY, nextMode).catch(() => undefined);
+  };
+
   const value = useMemo<ThemeContextValue>(() => {
     const isDark = mode === 'dark';
     return {
       mode,
       isDark,
       colors: isDark ? DarkThemeColors : LightThemeColors,
-      toggleTheme: () =>
-        setMode((prev) => (prev === 'light' ? 'dark' : 'light')),
-      setThemeMode: setMode,
+      toggleTheme: () => persistMode(isDark ? 'light' : 'dark'),
+      setThemeMode: persistMode,
     };
   }, [mode]);
 

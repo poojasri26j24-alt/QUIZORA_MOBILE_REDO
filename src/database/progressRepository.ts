@@ -1,6 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { APP_CONFIG } from '../constants';
 import type {
+  AppSettings,
   QuizHistoryEntry,
   QuizScoreRecord,
   UserProfileInfo,
@@ -49,6 +50,11 @@ export interface IProgressRepository {
     currentState: UserProgressState,
     profile: UserProfileInfo
   ): UserProgressState;
+  updateSettings(
+    currentState: UserProgressState,
+    partial: Partial<AppSettings>
+  ): UserProgressState;
+  clearBookmarks(currentState: UserProgressState): UserProgressState;
   markTopicStudied(
     currentState: UserProgressState,
     topicId: string
@@ -82,8 +88,14 @@ const DEFAULT_PROFILE: UserProfileInfo = {
   avatar: '🧭',
 };
 
+const DEFAULT_SETTINGS: AppSettings = {
+  soundEnabled: true,
+  notificationsEnabled: true,
+};
+
 const DEFAULT_STATE: UserProgressState = {
   profile: DEFAULT_PROFILE,
+  settings: DEFAULT_SETTINGS,
   xp: APP_CONFIG.initialXp,
   dailyXpEarned: 0,
   dailyGoalTargetXp: APP_CONFIG.dailyGoalTargetXp,
@@ -130,6 +142,9 @@ class PersistentProgressRepository implements IProgressRepository {
         profile: parsed.profile
           ? { ...DEFAULT_PROFILE, ...parsed.profile }
           : DEFAULT_PROFILE,
+        settings: parsed.settings
+          ? { ...DEFAULT_SETTINGS, ...parsed.settings }
+          : DEFAULT_SETTINGS,
         completedTopicIds: Array.isArray(parsed.completedTopicIds)
           ? parsed.completedTopicIds
           : [],
@@ -162,6 +177,30 @@ class PersistentProgressRepository implements IProgressRepository {
         bio: profile.bio.trim() || DEFAULT_PROFILE.bio,
         avatar: profile.avatar || DEFAULT_PROFILE.avatar,
       },
+    };
+    this.persistAsync(this.state);
+    return this.loadProgress();
+  }
+
+  updateSettings(
+    currentState: UserProgressState,
+    partial: Partial<AppSettings>
+  ): UserProgressState {
+    this.state = {
+      ...currentState,
+      settings: {
+        ...currentState.settings,
+        ...partial,
+      },
+    };
+    this.persistAsync(this.state);
+    return this.loadProgress();
+  }
+
+  clearBookmarks(currentState: UserProgressState): UserProgressState {
+    this.state = {
+      ...currentState,
+      bookmarkedTopicIds: [],
     };
     this.persistAsync(this.state);
     return this.loadProgress();
