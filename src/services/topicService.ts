@@ -13,6 +13,13 @@ export const topicService = {
     );
   },
 
+  getRelatedTopics(topicId: string): CultureTopic[] {
+    const current = this.getTopicById(topicId);
+    return current.relatedTopicIds
+      .map((id) => CULTURE_TOPICS.find((t) => t.id === id))
+      .filter((t): t is CultureTopic => Boolean(t));
+  },
+
   getContinueLearningTopic(progress: UserProgressState): CultureTopic {
     if (progress.lastStudiedTopicId) {
       return this.getTopicById(progress.lastStudiedTopicId);

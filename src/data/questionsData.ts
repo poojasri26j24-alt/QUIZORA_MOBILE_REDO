@@ -158,4 +158,131 @@ export const QUIZ_QUESTIONS: QuizQuestion[] = [
     explanation:
       'The kora combines features of a lute and harp and is widely played by griots in Mali, Senegal, and Guinea.',
   },
+
+  // Tamil Sangam Heritage
+  {
+    id: 'tam-q1',
+    topicId: 'tamil-sangam-heritage',
+    question:
+      'In which historic Tamil city did ancient Sangam poets gather to compose classic literature?',
+    options: ['Madurai', 'Jaipur', 'Kochi', 'Pune'],
+    correctIndex: 0,
+    explanation:
+      'Madurai was the renowned center of the Tamil Sangams where scholars and poets shared literary works.',
+  },
+  {
+    id: 'tam-q2',
+    topicId: 'tamil-sangam-heritage',
+    question:
+      'Which Chola king built the famous Brihadeeswarar Temple in Thanjavur?',
+    options: ['Ashoka', 'Rajaraja Chola I', 'Krishnadevaraya', 'Harsha'],
+    correctIndex: 1,
+    explanation:
+      'Rajaraja Chola I commissioned the Brihadeeswarar Temple over 1,000 years ago.',
+  },
+
+  // Diwali & Pongal Festivals
+  {
+    id: 'fes-q1',
+    topicId: 'diwali-pongal-festivals',
+    question:
+      'Which four-day harvest festival in Tamil Nadu gives thanks to the Sun, farmers, and cattle?',
+    options: ['Holi', 'Pongal', 'Onam', 'Lohri'],
+    correctIndex: 1,
+    explanation:
+      'Pongal celebrates the rice harvest by boiling sweet rice and milk and thanking nature.',
+  },
+  {
+    id: 'fes-q2',
+    topicId: 'diwali-pongal-festivals',
+    question: 'What does lighting clay diyas during Diwali symbolize?',
+    options: [
+      'The arrival of monsoon',
+      'Knowledge and light overcoming darkness',
+      'Winter migration',
+      'Mountain climbing',
+    ],
+    correctIndex: 1,
+    explanation:
+      'Diyas represent wisdom, hope, and the triumph of good over evil.',
+  },
+  {
+    id: 'fes-q3',
+    topicId: 'diwali-pongal-festivals',
+    question: 'Which festival welcomes spring with natural colored powders?',
+    options: ['Holi', 'Pongal', 'Bihu', 'Navratri'],
+    correctIndex: 0,
+    explanation:
+      'Holi is the joyful spring festival of colors celebrating friendship and renewal.',
+  },
+
+  // Traditional Spices & Banana Leaf Feasts
+  {
+    id: 'fod-q1',
+    topicId: 'indian-spices-culinary',
+    question:
+      'Why are festive meals in South India traditionally served on fresh banana leaves?',
+    options: [
+      'They are metallic',
+      'They are biodegradable and add a gentle aroma',
+      'They are frozen',
+      'They last for years',
+    ],
+    correctIndex: 1,
+    explanation:
+      'Banana leaves are eco-friendly, naturally hygienic, and release a subtle aroma when warm food is served.',
+  },
+  {
+    id: 'fod-q2',
+    topicId: 'indian-spices-culinary',
+    question:
+      'Which spice native to India’s Malabar Coast was nicknamed "black gold" in ancient trade?',
+    options: ['Saffron', 'Black pepper', 'Cinnamon', 'Vanilla'],
+    correctIndex: 1,
+    explanation:
+      'Black pepper was highly prized by ancient merchants across Asia, the Middle East, and Europe.',
+  },
+
+  // Thiruvalluvar & Rabindranath Tagore
+  {
+    id: 'per-q1',
+    topicId: 'thiruvalluvar-tagore',
+    question: 'How many two-line couplets are in Thiruvalluvar’s Thirukkural?',
+    options: ['500', '1,330', '2,500', '108'],
+    correctIndex: 1,
+    explanation:
+      'The Thirukkural contains 1,330 couplets organized into 133 chapters of 10 verses each.',
+  },
+  {
+    id: 'per-q2',
+    topicId: 'thiruvalluvar-tagore',
+    question:
+      'In 1913, Rabindranath Tagore won the Nobel Prize in Literature for which poetry collection?',
+    options: ['Gitanjali', 'Ramayana', 'Panchatantra', 'Arthashastra'],
+    correctIndex: 0,
+    explanation:
+      'Tagore’s Gitanjali earned him the 1913 Nobel Prize in Literature.',
+  },
+
+  // Classical Dance & Storytelling Arts
+  {
+    id: 'art-q1',
+    topicId: 'bharatanatyam-kathak',
+    question:
+      'In Indian classical dance, what are expressive hand gestures used for storytelling called?',
+    options: ['Mudras', 'Origami', 'Frescoes', 'Sonnets'],
+    correctIndex: 0,
+    explanation:
+      'Mudras are symbolic hand shapes that convey objects, nature, and emotions.',
+  },
+  {
+    id: 'art-q2',
+    topicId: 'bharatanatyam-kathak',
+    question:
+      'Which northern Indian classical dance is famous for rapid spins and ankle bells (ghungroo)?',
+    options: ['Kathak', 'Bharatanatyam', 'Manipuri', 'Mohiniyattam'],
+    correctIndex: 0,
+    explanation:
+      'Kathak features rhythmic footwork, fast spins (chakkars), and storytelling.',
+  },
 ];

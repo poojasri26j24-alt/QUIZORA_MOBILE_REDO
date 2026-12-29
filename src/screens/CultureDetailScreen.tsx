@@ -22,6 +22,7 @@ export function CultureDetailScreen({ moduleId }: CultureDetailScreenProps) {
   const { colors } = useTheme();
   const { markTopicStudied } = useProgressStore();
   const topic = topicService.getTopicById(moduleId);
+  const relatedTopics = topicService.getRelatedTopics(topic.id);
 
   useEffect(() => {
     markTopicStudied(topic.id);
@@ -44,6 +45,7 @@ export function CultureDetailScreen({ moduleId }: CultureDetailScreenProps) {
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
       >
+        {/* 1. Topic Title Hero */}
         <LinearGradient
           colors={topic.gradientColors}
           start={{ x: 0, y: 0 }}
@@ -67,15 +69,17 @@ export function CultureDetailScreen({ moduleId }: CultureDetailScreenProps) {
         </LinearGradient>
 
         <View style={styles.body}>
+          {/* 2. Introduction */}
           <Text style={[styles.sectionLabel, { color: colors.textPrimary }]}>
-            Cultural Overview
+            Introduction
           </Text>
-          <Text style={[styles.overviewText, { color: colors.textSecondary }]}>
-            {topic.overview}
+          <Text style={[styles.bodyText, { color: colors.textSecondary }]}>
+            {topic.introduction}
           </Text>
 
+          {/* 3. Important Facts */}
           <Text style={[styles.sectionLabel, { color: colors.textPrimary }]}>
-            Key Cultural Highlights
+            Important Facts
           </Text>
           {topic.facts.map((fact, idx) => (
             <View
@@ -112,6 +116,116 @@ export function CultureDetailScreen({ moduleId }: CultureDetailScreenProps) {
               </View>
             </View>
           ))}
+
+          {/* 4. Examples */}
+          <Text style={[styles.sectionLabel, { color: colors.textPrimary }]}>
+            Examples
+          </Text>
+          <View
+            style={[
+              styles.examplesCard,
+              {
+                backgroundColor: colors.surface,
+                borderColor: colors.border,
+              },
+            ]}
+          >
+            {topic.examples.map((example) => (
+              <View key={example} style={styles.exampleRow}>
+                <Ionicons
+                  name="checkmark-circle-outline"
+                  size={18}
+                  color={colors.primary}
+                  style={styles.exampleIcon}
+                />
+                <Text
+                  style={[styles.exampleText, { color: colors.textSecondary }]}
+                >
+                  {example}
+                </Text>
+              </View>
+            ))}
+          </View>
+
+          {/* 5. Interesting Information */}
+          <Text style={[styles.sectionLabel, { color: colors.textPrimary }]}>
+            Interesting Information
+          </Text>
+          <View
+            style={[
+              styles.calloutCard,
+              {
+                backgroundColor: colors.accentSoft,
+                borderColor: colors.accent,
+              },
+            ]}
+          >
+            <Ionicons name="bulb-outline" size={22} color={colors.accent} />
+            <Text style={[styles.calloutText, { color: colors.textPrimary }]}>
+              {topic.interestingInfo}
+            </Text>
+          </View>
+
+          {/* 6. Detailed Explanation */}
+          <Text style={[styles.sectionLabel, { color: colors.textPrimary }]}>
+            Detailed Explanation
+          </Text>
+          <Text style={[styles.bodyText, { color: colors.textSecondary }]}>
+            {topic.detailedExplanation}
+          </Text>
+
+          {/* 7. Related Topics */}
+          {relatedTopics.length > 0 && (
+            <>
+              <Text
+                style={[styles.sectionLabel, { color: colors.textPrimary }]}
+              >
+                Related Topics
+              </Text>
+              <View style={styles.relatedList}>
+                {relatedTopics.map((related) => (
+                  <TouchableOpacity
+                    key={related.id}
+                    style={[
+                      styles.relatedCard,
+                      {
+                        backgroundColor: colors.surface,
+                        borderColor: colors.border,
+                      },
+                    ]}
+                    activeOpacity={0.85}
+                    onPress={() => router.push(`/culture/${related.id}`)}
+                  >
+                    <Text style={styles.relatedEmoji}>{related.emoji}</Text>
+                    <View style={styles.relatedInfo}>
+                      <Text
+                        style={[
+                          styles.relatedTitle,
+                          { color: colors.textPrimary },
+                        ]}
+                      >
+                        {related.title}
+                      </Text>
+                      <Text
+                        style={[
+                          styles.relatedSub,
+                          { color: colors.textSecondary },
+                        ]}
+                        numberOfLines={1}
+                      >
+                        {related.subtitle}
+                      </Text>
+                    </View>
+                    <Ionicons
+                      name="chevron-forward"
+                      size={18}
+                      color={colors.textMuted}
+                    />
+                  </TouchableOpacity>
+                ))}
+              </View>
+            </>
+          )}
         </View>
       </ScrollView>
 
@@ -173,7 +287,7 @@ const styles = StyleSheet.create({
     marginBottom: 4,
   },
   heroTitle: {
-    fontSize: 25,
+    fontSize: 24,
     fontWeight: '800',
     color: '#FFFFFF',
     marginBottom: 6,
@@ -203,18 +317,18 @@ const styles = StyleSheet.create({
     ...Typography.h2,
     fontSize: 17,
     marginBottom: 10,
-    marginTop: 8,
+    marginTop: 14,
   },
-  overviewText: {
+  bodyText: {
     ...Typography.body,
     lineHeight: 23,
-    marginBottom: 18,
+    marginBottom: 6,
   },
   factCard: {
     flexDirection: 'row',
     borderRadius: Radii.md + 2,
     padding: 14,
-    marginBottom: 12,
+    marginBottom: 10,
     borderWidth: 1,
   },
   factNumber: {
@@ -240,6 +354,63 @@ const styles = StyleSheet.create({
   },
   factDesc: {
     ...Typography.bodySmall,
+  },
+  examplesCard: {
+    borderRadius: Radii.md + 2,
+    padding: 14,
+    borderWidth: 1,
+    gap: 10,
+  },
+  exampleRow: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: 10,
+  },
+  exampleIcon: {
+    marginTop: 2,
+  },
+  exampleText: {
+    ...Typography.bodySmall,
+    flex: 1,
+  },
+  calloutCard: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: 12,
+    borderRadius: Radii.md + 2,
+    padding: 16,
+    borderWidth: 1,
+  },
+  calloutText: {
+    ...Typography.bodySmall,
+    fontWeight: '600',
+    flex: 1,
+  },
+  relatedList: {
+    gap: 10,
+  },
+  relatedCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    borderRadius: Radii.md + 2,
+    padding: 14,
+    borderWidth: 1,
+    gap: 12,
+  },
+  relatedEmoji: {
+    fontSize: 24,
+  },
+  relatedInfo: {
+    flex: 1,
+  },
+  relatedTitle: {
+    ...Typography.h3,
+    fontSize: 14,
+  },
+  relatedSub: {
+    ...Typography.caption,
+    fontWeight: '400',
+    marginTop: 2,
   },
   footerBar: {
     padding: Spacing.lg,

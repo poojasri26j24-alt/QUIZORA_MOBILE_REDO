@@ -28,8 +28,12 @@ export interface CultureTopic {
   xpReward: number;
   emoji: string;
   gradientColors: [string, string];
-  overview: string;
+  introduction: string;
   facts: CulturalFact[];
+  examples: string[];
+  interestingInfo: string;
+  detailedExplanation: string;
+  relatedTopicIds: string[];
   questionCount: number;
 }
 
