@@ -9,18 +9,26 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
-import type { NativeStackScreenProps } from '@react-navigation/native-stack';
+import { router } from 'expo-router';
 import { Radii, Spacing, Typography } from '../constants';
 import { topicService } from '../services';
 import { useTheme } from '../stores';
-import type { RootStackParamList } from '../types';
 
-type Props = NativeStackScreenProps<RootStackParamList, 'CultureDetail'>;
+interface CultureDetailScreenProps {
+  moduleId: string;
+}
 
-export function CultureDetailScreen({ route, navigation }: Props) {
-  const { moduleId } = route.params;
+export function CultureDetailScreen({ moduleId }: CultureDetailScreenProps) {
   const { colors } = useTheme();
   const topic = topicService.getTopicById(moduleId);
+
+  const handleBack = () => {
+    if (router.canGoBack()) {
+      router.back();
+    } else {
+      router.replace('/(tabs)/learn');
+    }
+  };
 
   return (
     <SafeAreaView
@@ -37,10 +45,7 @@ export function CultureDetailScreen({ route, navigation }: Props) {
           end={{ x: 1, y: 1 }}
           style={styles.hero}
         >
-          <TouchableOpacity
-            style={styles.backButton}
-            onPress={() => navigation.goBack()}
-          >
+          <TouchableOpacity style={styles.backButton} onPress={handleBack}>
             <Ionicons name="arrow-back" size={22} color="#FFFFFF" />
           </TouchableOpacity>
           <Text style={styles.heroEmoji}>{topic.emoji}</Text>
@@ -117,9 +122,7 @@ export function CultureDetailScreen({ route, navigation }: Props) {
         <TouchableOpacity
           style={[styles.quizButton, { backgroundColor: colors.accent }]}
           activeOpacity={0.9}
-          onPress={() =>
-            navigation.navigate('QuizPlay', { moduleId: topic.id })
-          }
+          onPress={() => router.push(`/quiz/${topic.id}`)}
         >
           <Ionicons name="sparkles" size={18} color={colors.onAccent} />
           <Text style={[styles.quizButtonText, { color: colors.onAccent }]}>

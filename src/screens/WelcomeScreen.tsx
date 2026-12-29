@@ -2,7 +2,7 @@ import React from 'react';
 import { ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
-import type { NativeStackScreenProps } from '@react-navigation/native-stack';
+import { router } from 'expo-router';
 import {
   CulturalIllustration,
   QuizoraLogo,
@@ -10,11 +10,8 @@ import {
 } from '../components';
 import { APP_CONFIG, Radii, Spacing, Typography } from '../constants';
 import { useTheme } from '../stores';
-import type { RootStackParamList } from '../types';
 
-type Props = NativeStackScreenProps<RootStackParamList, 'Welcome'>;
-
-export function WelcomeScreen({ navigation }: Props) {
+export function WelcomeScreen() {
   const { colors } = useTheme();
 
   return (
@@ -79,7 +76,7 @@ export function WelcomeScreen({ navigation }: Props) {
           <TouchableOpacity
             style={[styles.primaryButton, { backgroundColor: colors.accent }]}
             activeOpacity={0.9}
-            onPress={() => navigation.navigate('Onboarding')}
+            onPress={() => router.push('/onboarding')}
           >
             <Text style={[styles.primaryText, { color: colors.onAccent }]}>
               Get Started
@@ -90,7 +87,7 @@ export function WelcomeScreen({ navigation }: Props) {
           <TouchableOpacity
             style={styles.skipButton}
             activeOpacity={0.75}
-            onPress={() => navigation.replace('MainTabs')}
+            onPress={() => router.replace('/(tabs)/home')}
           >
             <Text style={[styles.skipText, { color: colors.primary }]}>
               Skip to Home Dashboard

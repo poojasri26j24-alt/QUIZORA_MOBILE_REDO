@@ -9,19 +9,14 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
-import { useNavigation } from '@react-navigation/native';
-import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
+import { router } from 'expo-router';
 import { CultureCard, StatPill, ThemeToggleButton } from '../components';
 import { APP_CONFIG, Radii, Spacing, Typography } from '../constants';
 import { topicService } from '../services';
 import { useProgressStore, useTheme } from '../stores';
-import type { RootStackParamList } from '../types';
 import { calculateAccuracy } from '../utils';
 
-type NavProp = NativeStackNavigationProp<RootStackParamList>;
-
 export function HomeScreen() {
-  const navigation = useNavigation<NavProp>();
   const { colors } = useTheme();
   const { xp, streakDays, completedTopicIds } = useProgressStore();
 
@@ -89,11 +84,7 @@ export function HomeScreen() {
                 { backgroundColor: colors.accent },
               ]}
               activeOpacity={0.85}
-              onPress={() =>
-                navigation.navigate('CultureDetail', {
-                  moduleId: spotlight.moduleId,
-                })
-              }
+              onPress={() => router.push(`/culture/${spotlight.moduleId}`)}
             >
               <Text
                 style={[styles.primaryButtonText, { color: colors.onAccent }]}
@@ -109,9 +100,7 @@ export function HomeScreen() {
             <TouchableOpacity
               style={styles.secondaryButton}
               activeOpacity={0.85}
-              onPress={() =>
-                navigation.navigate('QuizPlay', { moduleId: spotlight.moduleId })
-              }
+              onPress={() => router.push(`/quiz/${spotlight.moduleId}`)}
             >
               <Ionicons name="play-circle-outline" size={18} color="#FFFFFF" />
               <Text style={styles.secondaryButtonText}>Quick Quiz</Text>
@@ -179,9 +168,7 @@ export function HomeScreen() {
               key={topic.id}
               topic={topic}
               isCompleted={completedTopicIds.includes(topic.id)}
-              onPress={() =>
-                navigation.navigate('CultureDetail', { moduleId: topic.id })
-              }
+              onPress={() => router.push(`/culture/${topic.id}`)}
             />
           ))}
         </ScrollView>
@@ -204,9 +191,7 @@ export function HomeScreen() {
               },
             ]}
             activeOpacity={0.85}
-            onPress={() =>
-              navigation.navigate('QuizPlay', { moduleId: topic.id })
-            }
+            onPress={() => router.push(`/quiz/${topic.id}`)}
           >
             <View
               style={[

@@ -8,18 +8,26 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
-import type { NativeStackScreenProps } from '@react-navigation/native-stack';
+import { router } from 'expo-router';
 import { QuizOptionButton, QuizProgressBar } from '../components';
 import { APP_CONFIG, Radii, Spacing, Typography } from '../constants';
 import { useQuizSession } from '../hooks';
 import { useTheme } from '../stores';
-import type { RootStackParamList } from '../types';
 
-type Props = NativeStackScreenProps<RootStackParamList, 'QuizPlay'>;
+interface QuizPlayScreenProps {
+  moduleId: string;
+}
 
-export function QuizPlayScreen({ route, navigation }: Props) {
-  const { moduleId } = route.params;
+export function QuizPlayScreen({ moduleId }: QuizPlayScreenProps) {
   const { colors } = useTheme();
+
+  const handleBack = () => {
+    if (router.canGoBack()) {
+      router.back();
+    } else {
+      router.replace('/(tabs)/quiz');
+    }
+  };
   const {
     topic,
     questions,
@@ -138,7 +146,7 @@ export function QuizPlayScreen({ route, navigation }: Props) {
 
             <TouchableOpacity
               style={styles.secondaryAction}
-              onPress={() => navigation.goBack()}
+              onPress={handleBack}
             >
               <Text
                 style={[styles.secondaryActionText, { color: colors.primary }]}
@@ -163,7 +171,7 @@ export function QuizPlayScreen({ route, navigation }: Props) {
       <QuizProgressBar
         current={currentIndex}
         total={questions.length}
-        onClose={() => navigation.goBack()}
+        onClose={handleBack}
       />
 
       <ScrollView

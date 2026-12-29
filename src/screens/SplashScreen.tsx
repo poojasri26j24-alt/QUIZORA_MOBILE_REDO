@@ -2,14 +2,11 @@ import React, { useEffect, useRef } from 'react';
 import { Animated, Pressable, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
-import type { NativeStackScreenProps } from '@react-navigation/native-stack';
+import { router } from 'expo-router';
 import { QuizoraLogo } from '../components';
 import { APP_CONFIG, Spacing, Typography } from '../constants';
-import type { RootStackParamList } from '../types';
 
-type Props = NativeStackScreenProps<RootStackParamList, 'Splash'>;
-
-export function SplashScreen({ navigation }: Props) {
+export function SplashScreen() {
   const opacity = useRef(new Animated.Value(0)).current;
 
   useEffect(() => {
@@ -20,11 +17,11 @@ export function SplashScreen({ navigation }: Props) {
     }).start();
 
     const timer = setTimeout(() => {
-      navigation.replace('Welcome');
+      router.replace('/welcome');
     }, 1600);
 
     return () => clearTimeout(timer);
-  }, [navigation, opacity]);
+  }, [opacity]);
 
   return (
     <LinearGradient
@@ -36,7 +33,7 @@ export function SplashScreen({ navigation }: Props) {
       <SafeAreaView style={styles.safeArea}>
         <Pressable
           style={styles.content}
-          onPress={() => navigation.replace('Welcome')}
+          onPress={() => router.replace('/welcome')}
         >
           <Animated.View style={[styles.centerBlock, { opacity }]}>
             <QuizoraLogo size="lg" showWordmark onDarkSurface />

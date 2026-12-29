@@ -8,18 +8,13 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
-import { useNavigation } from '@react-navigation/native';
-import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
+import { router } from 'expo-router';
 import { CulturalIllustration, ThemeToggleButton } from '../components';
 import { Radii, Spacing, Typography } from '../constants';
 import { topicService } from '../services';
 import { useProgressStore, useTheme } from '../stores';
-import type { RootStackParamList } from '../types';
-
-type NavProp = NativeStackNavigationProp<RootStackParamList>;
 
 export function QuizzesScreen() {
-  const navigation = useNavigation<NavProp>();
   const { colors } = useTheme();
   const { quizScores } = useProgressStore();
   const topics = topicService.getAllTopics();
@@ -106,9 +101,7 @@ export function QuizzesScreen() {
                     { backgroundColor: colors.primary },
                   ]}
                   activeOpacity={0.85}
-                  onPress={() =>
-                    navigation.navigate('QuizPlay', { moduleId: topic.id })
-                  }
+                  onPress={() => router.push(`/quiz/${topic.id}`)}
                 >
                   <Text
                     style={[styles.startButtonText, { color: colors.onPrimary }]}

@@ -11,13 +11,10 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
-import type { NativeStackScreenProps } from '@react-navigation/native-stack';
+import { router } from 'expo-router';
 import { CulturalIllustration, QuizoraLogo } from '../components';
 import { APP_CONFIG, Radii, Spacing, Typography } from '../constants';
 import { useTheme } from '../stores';
-import type { RootStackParamList } from '../types';
-
-type Props = NativeStackScreenProps<RootStackParamList, 'Onboarding'>;
 
 interface OnboardingSlide {
   id: string;
@@ -58,7 +55,7 @@ const ONBOARDING_SLIDES: OnboardingSlide[] = [
   },
 ];
 
-export function OnboardingScreen({ navigation }: Props) {
+export function OnboardingScreen() {
   const { width } = useWindowDimensions();
   const { colors } = useTheme();
   const listRef = useRef<FlatList<OnboardingSlide>>(null);
@@ -73,7 +70,7 @@ export function OnboardingScreen({ navigation }: Props) {
 
   const handleNext = () => {
     if (isLastSlide) {
-      navigation.replace('MainTabs');
+      router.replace('/(tabs)/home');
       return;
     }
     const nextIndex = activeIndex + 1;
@@ -99,7 +96,7 @@ export function OnboardingScreen({ navigation }: Props) {
           </View>
         </View>
 
-        <TouchableOpacity onPress={() => navigation.replace('MainTabs')}>
+        <TouchableOpacity onPress={() => router.replace('/(tabs)/home')}>
           <Text style={[styles.skipText, { color: colors.textSecondary }]}>
             Skip
           </Text>

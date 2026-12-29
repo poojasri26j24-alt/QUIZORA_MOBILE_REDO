@@ -9,18 +9,13 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
-import { useNavigation } from '@react-navigation/native';
-import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
+import { router } from 'expo-router';
 import { ThemeToggleButton, TopicListCard } from '../components';
 import { REGIONS, Radii, Spacing, Typography } from '../constants';
 import { useTopicSearch } from '../hooks';
 import { useProgressStore, useTheme } from '../stores';
-import type { RootStackParamList } from '../types';
-
-type NavProp = NativeStackNavigationProp<RootStackParamList>;
 
 export function ExploreScreen() {
-  const navigation = useNavigation<NavProp>();
   const { colors } = useTheme();
   const { completedTopicIds } = useProgressStore();
   const { selectedRegion, setSelectedRegion, query, setQuery, filteredTopics } =
@@ -129,9 +124,7 @@ export function ExploreScreen() {
               key={topic.id}
               topic={topic}
               isCompleted={completedTopicIds.includes(topic.id)}
-              onPress={() =>
-                navigation.navigate('CultureDetail', { moduleId: topic.id })
-              }
+              onPress={() => router.push(`/culture/${topic.id}`)}
             />
           ))
         )}
