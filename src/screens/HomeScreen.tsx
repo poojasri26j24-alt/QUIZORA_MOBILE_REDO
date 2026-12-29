@@ -32,6 +32,7 @@ export function HomeScreen() {
   const { colors } = useTheme();
   const progress = useProgressStore();
   const {
+    profile,
     xp,
     dailyXpEarned,
     dailyGoalTargetXp,
@@ -75,7 +76,7 @@ export function HomeScreen() {
         <View style={styles.header}>
           <View style={styles.headerLeft}>
             <Text style={[styles.greetingText, { color: colors.coral }]}>
-              {getGreeting()}, Explorer
+              {getGreeting()}, {profile.name}
             </Text>
             <Text style={[styles.brandTitle, { color: colors.textPrimary }]}>
               Welcome to {APP_CONFIG.appName}

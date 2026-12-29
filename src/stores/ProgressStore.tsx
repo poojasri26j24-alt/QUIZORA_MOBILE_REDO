@@ -1,9 +1,14 @@
 import React, { createContext, useContext, useEffect, useState } from 'react';
 import { progressRepository } from '../database';
 import { calculateAccuracy } from '../utils';
-import type { QuizHistoryEntry, UserProgressState } from '../types';
+import type {
+  QuizHistoryEntry,
+  UserProfileInfo,
+  UserProgressState,
+} from '../types';
 
 interface ProgressStoreValue extends UserProgressState {
+  updateProfile: (profile: UserProfileInfo) => void;
   markTopicStudied: (topicId: string) => void;
   toggleBookmark: (topicId: string) => void;
   toggleTopicCompleted: (topicId: string) => void;
@@ -40,6 +45,10 @@ export function ProgressProvider({ children }: { children: React.ReactNode }) {
       mounted = false;
     };
   }, []);
+
+  const updateProfile = (profile: UserProfileInfo) => {
+    setState((prev) => progressRepository.updateProfile(prev, profile));
+  };
 
   const markTopicStudied = (topicId: string) => {
     setState((prev) => progressRepository.markTopicStudied(prev, topicId));
@@ -99,6 +108,7 @@ export function ProgressProvider({ children }: { children: React.ReactNode }) {
     <ProgressContext.Provider
       value={{
         ...state,
+        updateProfile,
         markTopicStudied,
         toggleBookmark,
         toggleTopicCompleted,

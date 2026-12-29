@@ -3,6 +3,7 @@ import { APP_CONFIG } from '../constants';
 import type {
   QuizHistoryEntry,
   QuizScoreRecord,
+  UserProfileInfo,
   UserProgressState,
 } from '../types';
 
@@ -44,6 +45,10 @@ function computeNextStreak(
 export interface IProgressRepository {
   loadProgress(): UserProgressState;
   hydrateProgress(): Promise<UserProgressState>;
+  updateProfile(
+    currentState: UserProgressState,
+    profile: UserProfileInfo
+  ): UserProgressState;
   markTopicStudied(
     currentState: UserProgressState,
     topicId: string
@@ -71,7 +76,14 @@ export interface IProgressRepository {
   resetProgress(): UserProgressState;
 }
 
+const DEFAULT_PROFILE: UserProfileInfo = {
+  name: 'Quizora Explorer',
+  bio: 'Curious learner of world cultures',
+  avatar: '🧭',
+};
+
 const DEFAULT_STATE: UserProgressState = {
+  profile: DEFAULT_PROFILE,
   xp: APP_CONFIG.initialXp,
   dailyXpEarned: 0,
   dailyGoalTargetXp: APP_CONFIG.dailyGoalTargetXp,
@@ -115,6 +127,9 @@ class PersistentProgressRepository implements IProgressRepository {
       this.state = {
         ...DEFAULT_STATE,
         ...parsed,
+        profile: parsed.profile
+          ? { ...DEFAULT_PROFILE, ...parsed.profile }
+          : DEFAULT_PROFILE,
         completedTopicIds: Array.isArray(parsed.completedTopicIds)
           ? parsed.completedTopicIds
           : [],
@@ -133,6 +148,22 @@ class PersistentProgressRepository implements IProgressRepository {
     } catch {
       // Keep default state if storage is unreadable
     }
+    return this.loadProgress();
+  }
+
+  updateProfile(
+    currentState: UserProgressState,
+    profile: UserProfileInfo
+  ): UserProgressState {
+    this.state = {
+      ...currentState,
+      profile: {
+        name: profile.name.trim() || DEFAULT_PROFILE.name,
+        bio: profile.bio.trim() || DEFAULT_PROFILE.bio,
+        avatar: profile.avatar || DEFAULT_PROFILE.avatar,
+      },
+    };
+    this.persistAsync(this.state);
     return this.loadProgress();
   }
 

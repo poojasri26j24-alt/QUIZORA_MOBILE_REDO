@@ -117,7 +117,14 @@ export interface BadgeDefinition {
 
 export type TopicSortOption = 'popular' | 'title_asc' | 'read_time' | 'xp_desc';
 
+export interface UserProfileInfo {
+  name: string;
+  bio: string;
+  avatar: string;
+}
+
 export interface UserProgressState {
+  profile: UserProfileInfo;
   xp: number;
   dailyXpEarned: number;
   dailyGoalTargetXp: number;

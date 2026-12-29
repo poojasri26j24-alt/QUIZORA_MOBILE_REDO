@@ -1,9 +1,12 @@
-import React from 'react';
+import React, { useState } from 'react';
 import {
+  Modal,
   ScrollView,
   StyleSheet,
   Switch,
   Text,
+  TextInput,
+  TouchableOpacity,
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -12,15 +15,49 @@ import { Ionicons } from '@expo/vector-icons';
 import { Radii, Spacing, Typography } from '../constants';
 import { quizService, topicService } from '../services';
 import { useProgressStore, useTheme } from '../stores';
-import { getRankForXp } from '../utils';
+import { calculateAccuracy, formatDuration, getRankForXp } from '../utils';
+
+const AVATAR_OPTIONS = ['🧭', '🪔', '🪷', '🏛️', '⛩️', '🌍', '🎭', '🌟'];
 
 export function ProfileScreen() {
   const { colors, isDark, toggleTheme } = useTheme();
   const progress = useProgressStore();
-  const { xp, streakDays, completedTopicIds, quizScores } = progress;
+  const {
+    profile,
+    xp,
+    completedTopicIds,
+    quizHistory,
+    updateProfile,
+  } = progress;
+
   const allTopics = topicService.getAllTopics();
   const rank = getRankForXp(xp);
   const badges = quizService.evaluateBadges(progress);
+  const overallProgressPercent = calculateAccuracy(
+    completedTopicIds.length,
+    allTopics.length
+  );
+
+  const [editModalVisible, setEditModalVisible] = useState(false);
+  const [draftName, setDraftName] = useState(profile.name);
+  const [draftBio, setDraftBio] = useState(profile.bio);
+  const [draftAvatar, setDraftAvatar] = useState(profile.avatar);
+
+  const openEditModal = () => {
+    setDraftName(profile.name);
+    setDraftBio(profile.bio);
+    setDraftAvatar(profile.avatar);
+    setEditModalVisible(true);
+  };
+
+  const handleSaveProfile = () => {
+    updateProfile({
+      name: draftName,
+      bio: draftBio,
+      avatar: draftAvatar,
+    });
+    setEditModalVisible(false);
+  };
 
   return (
     <SafeAreaView
@@ -31,16 +68,26 @@ export function ProfileScreen() {
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
       >
+        {/* Profile Header Banner */}
         <LinearGradient
           colors={['#1F1630', '#4A3366']}
           style={styles.profileBanner}
         >
+          <TouchableOpacity
+            style={styles.editButton}
+            activeOpacity={0.85}
+            onPress={openEditModal}
+          >
+            <Ionicons name="create-outline" size={16} color="#FFFFFF" />
+            <Text style={styles.editButtonText}>Edit</Text>
+          </TouchableOpacity>
+
           <View style={[styles.avatar, { backgroundColor: colors.accent }]}>
-            <Text style={[styles.avatarText, { color: colors.onAccent }]}>
-              Q
-            </Text>
+            <Text style={styles.avatarText}>{profile.avatar}</Text>
           </View>
-          <Text style={styles.userName}>Quizora Explorer</Text>
+          <Text style={styles.userName}>{profile.name}</Text>
+          <Text style={styles.userBio}>{profile.bio}</Text>
+
           <View style={styles.rankPill}>
             <Ionicons name="ribbon-outline" size={14} color={colors.accent} />
             <Text style={[styles.rankText, { color: colors.accent }]}>
@@ -49,7 +96,7 @@ export function ProfileScreen() {
           </View>
         </LinearGradient>
 
-        {/* Stats Grid */}
+        {/* Stats Grid: Total Points, Quizzes Completed, Topics Completed */}
         <View style={styles.statsGrid}>
           <View
             style={[
@@ -57,11 +104,11 @@ export function ProfileScreen() {
               { backgroundColor: colors.surface, borderColor: colors.border },
             ]}
           >
-            <Text style={[styles.statValue, { color: colors.primary }]}>
+            <Text style={[styles.statValue, { color: colors.accent }]}>
               {xp}
             </Text>
             <Text style={[styles.statLabel, { color: colors.textSecondary }]}>
-              Total XP
+              Total Points
             </Text>
           </View>
           <View
@@ -71,10 +118,10 @@ export function ProfileScreen() {
             ]}
           >
             <Text style={[styles.statValue, { color: colors.primary }]}>
-              {streakDays}d
+              {quizHistory.length}
             </Text>
             <Text style={[styles.statLabel, { color: colors.textSecondary }]}>
-              Streak
+              Quizzes Done
             </Text>
           </View>
           <View
@@ -87,9 +134,46 @@ export function ProfileScreen() {
               {completedTopicIds.length}/{allTopics.length}
             </Text>
             <Text style={[styles.statLabel, { color: colors.textSecondary }]}>
-              Cultures
+              Topics Done
             </Text>
           </View>
+        </View>
+
+        {/* Overall Learning Progress */}
+        <View
+          style={[
+            styles.progressCard,
+            { backgroundColor: colors.surface, borderColor: colors.border },
+          ]}
+        >
+          <View style={styles.progressHeader}>
+            <Text style={[styles.progressTitle, { color: colors.textPrimary }]}>
+              Overall Learning Progress
+            </Text>
+            <Text style={[styles.progressPct, { color: colors.primary }]}>
+              {overallProgressPercent}%
+            </Text>
+          </View>
+          <View
+            style={[
+              styles.progressTrack,
+              { backgroundColor: colors.surfaceAlt },
+            ]}
+          >
+            <View
+              style={[
+                styles.progressFill,
+                {
+                  width: `${overallProgressPercent}%`,
+                  backgroundColor: colors.accent,
+                },
+              ]}
+            />
+          </View>
+          <Text style={[styles.progressSub, { color: colors.textSecondary }]}>
+            {completedTopicIds.length} of {allTopics.length} cultural topics
+            completed
+          </Text>
         </View>
 
         {/* Appearance Toggle */}
@@ -132,9 +216,9 @@ export function ProfileScreen() {
           </View>
         </View>
 
-        {/* Badges Section */}
+        {/* Achievement Badges */}
         <Text style={[styles.sectionTitle, { color: colors.textPrimary }]}>
-          Cultural Badges
+          Achievement Badges
         </Text>
         <View style={styles.listSection}>
           {badges.map((badge) => (
@@ -178,7 +262,9 @@ export function ProfileScreen() {
                 </Text>
               </View>
               <Ionicons
-                name={badge.unlocked ? 'checkmark-circle' : 'lock-closed-outline'}
+                name={
+                  badge.unlocked ? 'checkmark-circle' : 'lock-closed-outline'
+                }
                 size={20}
                 color={badge.unlocked ? colors.success : colors.textMuted}
               />
@@ -188,10 +274,10 @@ export function ProfileScreen() {
 
         {/* Quiz History */}
         <Text style={[styles.sectionTitle, { color: colors.textPrimary }]}>
-          Completed Quizzes
+          Quiz History ({quizHistory.length})
         </Text>
         <View style={styles.listSection}>
-          {Object.values(quizScores).length === 0 ? (
+          {quizHistory.length === 0 ? (
             <View
               style={[
                 styles.historyRow,
@@ -202,38 +288,173 @@ export function ProfileScreen() {
               ]}
             >
               <Text style={[styles.badgeDesc, { color: colors.textSecondary }]}>
-                No quizzes completed yet. Start exploring to earn XP!
+                No quizzes completed yet. Start exploring to earn points!
               </Text>
             </View>
           ) : (
-            Object.values(quizScores).map((record) => {
-              const topic = topicService.getTopicById(record.topicId);
-              return (
-                <View
-                  key={record.topicId}
-                  style={[
-                    styles.historyRow,
-                    {
-                      backgroundColor: colors.surface,
-                      borderColor: colors.border,
-                    },
-                  ]}
-                >
-                  <Text style={styles.historyEmoji}>{topic.emoji}</Text>
+            quizHistory.slice(0, 10).map((entry) => (
+              <View
+                key={entry.id}
+                style={[
+                  styles.historyCard,
+                  {
+                    backgroundColor: colors.surface,
+                    borderColor: colors.border,
+                  },
+                ]}
+              >
+                <View style={styles.historyCardTop}>
                   <Text
-                    style={[styles.historyTitle, { color: colors.textPrimary }]}
+                    style={[
+                      styles.historyTitle,
+                      { color: colors.textPrimary, flex: 1 },
+                    ]}
+                    numberOfLines={1}
                   >
-                    {topic.title}
+                    {entry.title}
                   </Text>
-                  <Text style={[styles.historyScore, { color: colors.success }]}>
-                    {record.score}/{record.total}
+                  <Text
+                    style={[styles.historyScore, { color: colors.success }]}
+                  >
+                    {entry.correctCount}/{entry.totalQuestions} (
+                    {entry.accuracy}%)
                   </Text>
                 </View>
-              );
-            })
+                <View style={styles.historyCardBottom}>
+                  <Text
+                    style={[styles.badgeDesc, { color: colors.textMuted }]}
+                  >
+                    {new Date(entry.completedAt).toLocaleDateString()}
+                    {entry.timeTakenSeconds > 0
+                      ? ` · ${formatDuration(entry.timeTakenSeconds)}`
+                      : ''}
+                  </Text>
+                  <Text style={[styles.xpEarned, { color: colors.accent }]}>
+                    +{entry.xpEarned} pts
+                  </Text>
+                </View>
+              </View>
+            ))
           )}
         </View>
       </ScrollView>
+
+      {/* Edit Profile Modal */}
+      <Modal
+        visible={editModalVisible}
+        animationType="slide"
+        transparent
+        onRequestClose={() => setEditModalVisible(false)}
+      >
+        <View style={styles.modalBackdrop}>
+          <View
+            style={[
+              styles.modalCard,
+              { backgroundColor: colors.surface, borderColor: colors.border },
+            ]}
+          >
+            <View style={styles.modalHeader}>
+              <Text style={[styles.modalTitle, { color: colors.textPrimary }]}>
+                Edit Profile
+              </Text>
+              <TouchableOpacity onPress={() => setEditModalVisible(false)}>
+                <Ionicons name="close" size={22} color={colors.textPrimary} />
+              </TouchableOpacity>
+            </View>
+
+            <Text style={[styles.fieldLabel, { color: colors.textSecondary }]}>
+              Choose Avatar
+            </Text>
+            <View style={styles.avatarGrid}>
+              {AVATAR_OPTIONS.map((emoji) => {
+                const selected = draftAvatar === emoji;
+                return (
+                  <TouchableOpacity
+                    key={emoji}
+                    style={[
+                      styles.avatarChoice,
+                      {
+                        backgroundColor: selected
+                          ? colors.accentSoft
+                          : colors.surfaceAlt,
+                        borderColor: selected ? colors.accent : colors.border,
+                      },
+                    ]}
+                    onPress={() => setDraftAvatar(emoji)}
+                  >
+                    <Text style={styles.avatarChoiceText}>{emoji}</Text>
+                  </TouchableOpacity>
+                );
+              })}
+            </View>
+
+            <Text style={[styles.fieldLabel, { color: colors.textSecondary }]}>
+              User Name
+            </Text>
+            <TextInput
+              style={[
+                styles.input,
+                {
+                  backgroundColor: colors.background,
+                  borderColor: colors.border,
+                  color: colors.textPrimary,
+                },
+              ]}
+              value={draftName}
+              onChangeText={setDraftName}
+              placeholder="Enter your name"
+              placeholderTextColor={colors.textMuted}
+              maxLength={30}
+            />
+
+            <Text style={[styles.fieldLabel, { color: colors.textSecondary }]}>
+              Bio
+            </Text>
+            <TextInput
+              style={[
+                styles.input,
+                {
+                  backgroundColor: colors.background,
+                  borderColor: colors.border,
+                  color: colors.textPrimary,
+                },
+              ]}
+              value={draftBio}
+              onChangeText={setDraftBio}
+              placeholder="Short cultural learning bio"
+              placeholderTextColor={colors.textMuted}
+              maxLength={60}
+            />
+
+            <View style={styles.modalActions}>
+              <TouchableOpacity
+                style={[
+                  styles.cancelBtn,
+                  {
+                    backgroundColor: colors.surfaceAlt,
+                    borderColor: colors.border,
+                  },
+                ]}
+                onPress={() => setEditModalVisible(false)}
+              >
+                <Text
+                  style={[styles.cancelText, { color: colors.textPrimary }]}
+                >
+                  Cancel
+                </Text>
+              </TouchableOpacity>
+              <TouchableOpacity
+                style={[styles.saveBtn, { backgroundColor: colors.accent }]}
+                onPress={handleSaveProfile}
+              >
+                <Text style={[styles.saveText, { color: colors.onAccent }]}>
+                  Save Profile
+                </Text>
+              </TouchableOpacity>
+            </View>
+          </View>
+        </View>
+      </Modal>
     </SafeAreaView>
   );
 }
@@ -250,24 +471,47 @@ const styles = StyleSheet.create({
     borderRadius: Radii.xl,
     padding: Spacing.xxl,
     alignItems: 'center',
+    position: 'relative',
+  },
+  editButton: {
+    position: 'absolute',
+    top: 14,
+    right: 14,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    backgroundColor: 'rgba(255,255,255,0.18)',
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    borderRadius: Radii.pill,
+  },
+  editButtonText: {
+    color: '#FFFFFF',
+    fontSize: 12,
+    fontWeight: '700',
   },
   avatar: {
-    width: 68,
-    height: 68,
-    borderRadius: 34,
+    width: 72,
+    height: 72,
+    borderRadius: 36,
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: Spacing.md,
   },
   avatarText: {
-    fontSize: 28,
-    fontWeight: '800',
+    fontSize: 34,
   },
   userName: {
-    fontSize: 20,
+    fontSize: 21,
     fontWeight: '800',
     color: '#FFFFFF',
-    marginBottom: 6,
+  },
+  userBio: {
+    fontSize: 13,
+    color: 'rgba(255,255,255,0.82)',
+    marginTop: 4,
+    marginBottom: 10,
+    textAlign: 'center',
   },
   rankPill: {
     flexDirection: 'row',
@@ -302,6 +546,41 @@ const styles = StyleSheet.create({
     ...Typography.caption,
     fontWeight: '400',
     marginTop: 2,
+  },
+  progressCard: {
+    marginHorizontal: Spacing.xl,
+    marginTop: Spacing.md,
+    borderRadius: Radii.lg,
+    padding: Spacing.lg,
+    borderWidth: 1,
+  },
+  progressHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: Spacing.sm,
+  },
+  progressTitle: {
+    ...Typography.h3,
+    fontSize: 15,
+  },
+  progressPct: {
+    fontSize: 15,
+    fontWeight: '800',
+  },
+  progressTrack: {
+    height: 9,
+    borderRadius: Radii.pill,
+    overflow: 'hidden',
+    marginBottom: Spacing.xs + 2,
+  },
+  progressFill: {
+    height: '100%',
+    borderRadius: Radii.pill,
+  },
+  progressSub: {
+    ...Typography.caption,
+    fontWeight: '400',
   },
   sectionTitle: {
     ...Typography.h2,
@@ -358,16 +637,107 @@ const styles = StyleSheet.create({
     borderRadius: Radii.md,
     borderWidth: 1,
   },
-  historyEmoji: {
-    fontSize: 22,
-    marginRight: Spacing.md,
+  historyCard: {
+    padding: 14,
+    borderRadius: Radii.md,
+    borderWidth: 1,
+    gap: 6,
+  },
+  historyCardTop: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    gap: Spacing.sm,
+  },
+  historyCardBottom: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
   },
   historyTitle: {
-    flex: 1,
     fontSize: 14,
     fontWeight: '700',
   },
   historyScore: {
+    fontSize: 13,
+    fontWeight: '800',
+  },
+  xpEarned: {
+    fontSize: 12,
+    fontWeight: '800',
+  },
+  modalBackdrop: {
+    flex: 1,
+    backgroundColor: 'rgba(0,0,0,0.55)',
+    justifyContent: 'center',
+    padding: Spacing.xl,
+  },
+  modalCard: {
+    borderRadius: Radii.xl,
+    padding: Spacing.xl,
+    borderWidth: 1,
+  },
+  modalHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: Spacing.md,
+  },
+  modalTitle: {
+    ...Typography.h2,
+  },
+  fieldLabel: {
+    ...Typography.caption,
+    fontWeight: '700',
+    marginTop: Spacing.md,
+    marginBottom: Spacing.sm,
+  },
+  avatarGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 8,
+  },
+  avatarChoice: {
+    width: 44,
+    height: 44,
+    borderRadius: Radii.md,
+    borderWidth: 1.5,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  avatarChoiceText: {
+    fontSize: 22,
+  },
+  input: {
+    borderRadius: Radii.md,
+    borderWidth: 1,
+    paddingHorizontal: 14,
+    paddingVertical: 11,
+    fontSize: 14,
+  },
+  modalActions: {
+    flexDirection: 'row',
+    gap: Spacing.md,
+    marginTop: Spacing.xl,
+  },
+  cancelBtn: {
+    flex: 1,
+    paddingVertical: 13,
+    borderRadius: Radii.md,
+    borderWidth: 1,
+    alignItems: 'center',
+  },
+  cancelText: {
+    fontSize: 14,
+    fontWeight: '700',
+  },
+  saveBtn: {
+    flex: 1,
+    paddingVertical: 13,
+    borderRadius: Radii.md,
+    alignItems: 'center',
+  },
+  saveText: {
     fontSize: 14,
     fontWeight: '800',
   },
