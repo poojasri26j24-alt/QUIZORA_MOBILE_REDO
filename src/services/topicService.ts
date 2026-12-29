@@ -33,6 +33,21 @@ export const topicService = {
       .filter((t): t is CultureTopic => Boolean(t));
   },
 
+  getAdjacentTopics(topicId: string): {
+    previousTopic: CultureTopic | null;
+    nextTopic: CultureTopic | null;
+  } {
+    const idx = CULTURE_TOPICS.findIndex((t) => t.id === topicId);
+    if (idx === -1) {
+      return { previousTopic: null, nextTopic: null };
+    }
+    return {
+      previousTopic: idx > 0 ? CULTURE_TOPICS[idx - 1] : null,
+      nextTopic:
+        idx + 1 < CULTURE_TOPICS.length ? CULTURE_TOPICS[idx + 1] : null,
+    };
+  },
+
   getPopularTopics(limit = 5): CultureTopic[] {
     return sortTopics(CULTURE_TOPICS, 'popular').slice(0, limit);
   },

@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState } from 'react';
+import React, { createContext, useContext, useEffect, useState } from 'react';
 import { progressRepository } from '../database';
 import { calculateAccuracy } from '../utils';
 import type { UserProgressState } from '../types';
@@ -6,6 +6,7 @@ import type { UserProgressState } from '../types';
 interface ProgressStoreValue extends UserProgressState {
   markTopicStudied: (topicId: string) => void;
   toggleBookmark: (topicId: string) => void;
+  toggleTopicCompleted: (topicId: string) => void;
   recordQuizCompletion: (
     topicId: string,
     score: number,
@@ -22,12 +23,28 @@ export function ProgressProvider({ children }: { children: React.ReactNode }) {
     progressRepository.loadProgress()
   );
 
+  useEffect(() => {
+    let mounted = true;
+    progressRepository.hydrateProgress().then((hydrated) => {
+      if (mounted) {
+        setState(hydrated);
+      }
+    });
+    return () => {
+      mounted = false;
+    };
+  }, []);
+
   const markTopicStudied = (topicId: string) => {
     setState((prev) => progressRepository.markTopicStudied(prev, topicId));
   };
 
   const toggleBookmark = (topicId: string) => {
     setState((prev) => progressRepository.toggleBookmark(prev, topicId));
+  };
+
+  const toggleTopicCompleted = (topicId: string) => {
+    setState((prev) => progressRepository.toggleTopicCompleted(prev, topicId));
   };
 
   const recordQuizCompletion = (
@@ -61,6 +78,7 @@ export function ProgressProvider({ children }: { children: React.ReactNode }) {
         ...state,
         markTopicStudied,
         toggleBookmark,
+        toggleTopicCompleted,
         recordQuizCompletion,
         resetProgress,
       }}

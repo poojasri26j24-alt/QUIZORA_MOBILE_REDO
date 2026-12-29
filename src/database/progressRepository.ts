@@ -1,13 +1,21 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { APP_CONFIG } from '../constants';
 import type { QuizScoreRecord, UserProgressState } from '../types';
 
+const STORAGE_KEY = '@quizora/user_progress_v1';
+
 export interface IProgressRepository {
   loadProgress(): UserProgressState;
+  hydrateProgress(): Promise<UserProgressState>;
   markTopicStudied(
     currentState: UserProgressState,
     topicId: string
   ): UserProgressState;
   toggleBookmark(
+    currentState: UserProgressState,
+    topicId: string
+  ): UserProgressState;
+  toggleTopicCompleted(
     currentState: UserProgressState,
     topicId: string
   ): UserProgressState;
@@ -31,8 +39,14 @@ const DEFAULT_STATE: UserProgressState = {
   quizScores: {},
 };
 
-class InMemoryProgressRepository implements IProgressRepository {
+class PersistentProgressRepository implements IProgressRepository {
   private state: UserProgressState = { ...DEFAULT_STATE };
+
+  private persistAsync(nextState: UserProgressState) {
+    AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(nextState)).catch(
+      () => undefined
+    );
+  }
 
   loadProgress(): UserProgressState {
     return {
@@ -42,6 +56,31 @@ class InMemoryProgressRepository implements IProgressRepository {
       recentTopicIds: [...this.state.recentTopicIds],
       quizScores: { ...this.state.quizScores },
     };
+  }
+
+  async hydrateProgress(): Promise<UserProgressState> {
+    try {
+      const raw = await AsyncStorage.getItem(STORAGE_KEY);
+      if (!raw) return this.loadProgress();
+      const parsed = JSON.parse(raw) as Partial<UserProgressState>;
+      this.state = {
+        ...DEFAULT_STATE,
+        ...parsed,
+        completedTopicIds: Array.isArray(parsed.completedTopicIds)
+          ? parsed.completedTopicIds
+          : [],
+        bookmarkedTopicIds: Array.isArray(parsed.bookmarkedTopicIds)
+          ? parsed.bookmarkedTopicIds
+          : [],
+        recentTopicIds: Array.isArray(parsed.recentTopicIds)
+          ? parsed.recentTopicIds
+          : [],
+        quizScores: parsed.quizScores ?? {},
+      };
+    } catch {
+      // Keep default state if storage is unreadable
+    }
+    return this.loadProgress();
   }
 
   markTopicStudied(
@@ -58,6 +97,7 @@ class InMemoryProgressRepository implements IProgressRepository {
       lastStudiedTopicId: topicId,
       recentTopicIds: nextRecents,
     };
+    this.persistAsync(this.state);
     return this.loadProgress();
   }
 
@@ -74,6 +114,24 @@ class InMemoryProgressRepository implements IProgressRepository {
       ...currentState,
       bookmarkedTopicIds: nextBookmarks,
     };
+    this.persistAsync(this.state);
+    return this.loadProgress();
+  }
+
+  toggleTopicCompleted(
+    currentState: UserProgressState,
+    topicId: string
+  ): UserProgressState {
+    const exists = currentState.completedTopicIds.includes(topicId);
+    const nextCompleted = exists
+      ? currentState.completedTopicIds.filter((id) => id !== topicId)
+      : [...currentState.completedTopicIds, topicId];
+
+    this.state = {
+      ...currentState,
+      completedTopicIds: nextCompleted,
+    };
+    this.persistAsync(this.state);
     return this.loadProgress();
   }
 
@@ -113,7 +171,7 @@ class InMemoryProgressRepository implements IProgressRepository {
         [record.topicId]: bestRecord,
       },
     };
-
+    this.persistAsync(this.state);
     return this.loadProgress();
   }
 
@@ -125,9 +183,10 @@ class InMemoryProgressRepository implements IProgressRepository {
       recentTopicIds: [],
       quizScores: {},
     };
+    this.persistAsync(this.state);
     return this.loadProgress();
   }
 }
 
 export const progressRepository: IProgressRepository =
-  new InMemoryProgressRepository();
+  new PersistentProgressRepository();

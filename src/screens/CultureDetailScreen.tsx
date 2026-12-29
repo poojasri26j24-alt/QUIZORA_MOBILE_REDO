@@ -10,8 +10,9 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
+import { CulturalIllustration } from '../components';
 import { Radii, Spacing, Typography } from '../constants';
-import { topicService } from '../services';
+import { categoryService, topicService } from '../services';
 import { useProgressStore, useTheme } from '../stores';
 
 interface CultureDetailScreenProps {
@@ -20,11 +21,21 @@ interface CultureDetailScreenProps {
 
 export function CultureDetailScreen({ moduleId }: CultureDetailScreenProps) {
   const { colors } = useTheme();
-  const { markTopicStudied, bookmarkedTopicIds, toggleBookmark } =
-    useProgressStore();
+  const {
+    markTopicStudied,
+    bookmarkedTopicIds,
+    completedTopicIds,
+    toggleBookmark,
+    toggleTopicCompleted,
+  } = useProgressStore();
+
   const topic = topicService.getTopicById(moduleId);
+  const category = categoryService.getCategoryById(topic.categoryId);
   const relatedTopics = topicService.getRelatedTopics(topic.id);
+  const { previousTopic, nextTopic } = topicService.getAdjacentTopics(topic.id);
+
   const isBookmarked = bookmarkedTopicIds.includes(topic.id);
+  const isCompleted = completedTopicIds.includes(topic.id);
 
   useEffect(() => {
     markTopicStudied(topic.id);
@@ -47,7 +58,7 @@ export function CultureDetailScreen({ moduleId }: CultureDetailScreenProps) {
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
       >
-        {/* 1. Topic Title Hero */}
+        {/* Topic Hero Header */}
         <LinearGradient
           colors={topic.gradientColors}
           start={{ x: 0, y: 0 }}
@@ -61,6 +72,9 @@ export function CultureDetailScreen({ moduleId }: CultureDetailScreenProps) {
             <TouchableOpacity
               style={styles.backButton}
               onPress={() => toggleBookmark(topic.id)}
+              accessibilityLabel={
+                isBookmarked ? 'Remove bookmark' : 'Bookmark topic'
+              }
             >
               <Ionicons
                 name={isBookmarked ? 'bookmark' : 'bookmark-outline'}
@@ -69,7 +83,16 @@ export function CultureDetailScreen({ moduleId }: CultureDetailScreenProps) {
               />
             </TouchableOpacity>
           </View>
-          <Text style={styles.heroEmoji}>{topic.emoji}</Text>
+
+          <View style={styles.illustrationWrap}>
+            <CulturalIllustration
+              emoji={topic.emoji}
+              gradientColors={topic.gradientColors}
+              size="md"
+              badgeText={category.title}
+            />
+          </View>
+
           <Text style={styles.heroRegion}>{topic.region.toUpperCase()}</Text>
           <Text style={styles.heroTitle}>{topic.title}</Text>
           <Text style={styles.heroSubtitle}>{topic.subtitle}</Text>
@@ -83,7 +106,61 @@ export function CultureDetailScreen({ moduleId }: CultureDetailScreenProps) {
         </LinearGradient>
 
         <View style={styles.body}>
-          {/* 2. Introduction */}
+          {/* Mark as Completed & Back to Categories Quick Actions */}
+          <View style={styles.actionRow}>
+            <TouchableOpacity
+              style={[
+                styles.actionPill,
+                {
+                  backgroundColor: isCompleted
+                    ? colors.successSoft
+                    : colors.surface,
+                  borderColor: isCompleted ? colors.success : colors.border,
+                },
+              ]}
+              activeOpacity={0.85}
+              onPress={() => toggleTopicCompleted(topic.id)}
+            >
+              <Ionicons
+                name={isCompleted ? 'checkmark-circle' : 'checkmark-circle-outline'}
+                size={18}
+                color={isCompleted ? colors.success : colors.primary}
+              />
+              <Text
+                style={[
+                  styles.actionPillText,
+                  { color: isCompleted ? colors.success : colors.textPrimary },
+                ]}
+              >
+                {isCompleted ? 'Completed' : 'Mark as Completed'}
+              </Text>
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              style={[
+                styles.actionPill,
+                {
+                  backgroundColor: colors.surface,
+                  borderColor: colors.border,
+                },
+              ]}
+              activeOpacity={0.85}
+              onPress={() => router.replace('/(tabs)/learn')}
+            >
+              <Ionicons
+                name="grid-outline"
+                size={16}
+                color={colors.primary}
+              />
+              <Text
+                style={[styles.actionPillText, { color: colors.textPrimary }]}
+              >
+                Back to Categories
+              </Text>
+            </TouchableOpacity>
+          </View>
+
+          {/* Introduction */}
           <Text style={[styles.sectionLabel, { color: colors.textPrimary }]}>
             Introduction
           </Text>
@@ -91,7 +168,7 @@ export function CultureDetailScreen({ moduleId }: CultureDetailScreenProps) {
             {topic.introduction}
           </Text>
 
-          {/* 3. Important Facts */}
+          {/* Important Facts */}
           <Text style={[styles.sectionLabel, { color: colors.textPrimary }]}>
             Important Facts
           </Text>
@@ -131,7 +208,7 @@ export function CultureDetailScreen({ moduleId }: CultureDetailScreenProps) {
             </View>
           ))}
 
-          {/* 4. Examples */}
+          {/* Examples */}
           <Text style={[styles.sectionLabel, { color: colors.textPrimary }]}>
             Examples
           </Text>
@@ -161,9 +238,9 @@ export function CultureDetailScreen({ moduleId }: CultureDetailScreenProps) {
             ))}
           </View>
 
-          {/* 5. Interesting Information */}
+          {/* Detailed Information */}
           <Text style={[styles.sectionLabel, { color: colors.textPrimary }]}>
-            Interesting Information
+            Detailed Information
           </Text>
           <View
             style={[
@@ -179,16 +256,16 @@ export function CultureDetailScreen({ moduleId }: CultureDetailScreenProps) {
               {topic.interestingInfo}
             </Text>
           </View>
-
-          {/* 6. Detailed Explanation */}
-          <Text style={[styles.sectionLabel, { color: colors.textPrimary }]}>
-            Detailed Explanation
-          </Text>
-          <Text style={[styles.bodyText, { color: colors.textSecondary }]}>
+          <Text
+            style={[
+              styles.bodyText,
+              { color: colors.textSecondary, marginTop: Spacing.md },
+            ]}
+          >
             {topic.detailedExplanation}
           </Text>
 
-          {/* 7. Related Topics */}
+          {/* Related Topics */}
           {relatedTopics.length > 0 && (
             <>
               <Text
@@ -208,7 +285,7 @@ export function CultureDetailScreen({ moduleId }: CultureDetailScreenProps) {
                       },
                     ]}
                     activeOpacity={0.85}
-                    onPress={() => router.push(`/culture/${related.id}`)}
+                    onPress={() => router.replace(`/culture/${related.id}`)}
                   >
                     <Text style={styles.relatedEmoji}>{related.emoji}</Text>
                     <View style={styles.relatedInfo}>
@@ -240,6 +317,78 @@ export function CultureDetailScreen({ moduleId }: CultureDetailScreenProps) {
               </View>
             </>
           )}
+
+          {/* Previous and Next Topic Navigation */}
+          <View style={styles.prevNextRow}>
+            <TouchableOpacity
+              style={[
+                styles.prevNextCard,
+                {
+                  backgroundColor: colors.surface,
+                  borderColor: colors.border,
+                  opacity: previousTopic ? 1 : 0.45,
+                },
+              ]}
+              disabled={!previousTopic}
+              onPress={() =>
+                previousTopic && router.replace(`/culture/${previousTopic.id}`)
+              }
+            >
+              <View style={styles.prevNextHeader}>
+                <Ionicons
+                  name="arrow-back"
+                  size={14}
+                  color={colors.textMuted}
+                />
+                <Text
+                  style={[styles.prevNextOverline, { color: colors.textMuted }]}
+                >
+                  PREVIOUS
+                </Text>
+              </View>
+              <Text
+                style={[styles.prevNextTitle, { color: colors.textPrimary }]}
+                numberOfLines={1}
+              >
+                {previousTopic ? previousTopic.title : 'First Topic'}
+              </Text>
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              style={[
+                styles.prevNextCard,
+                styles.nextCard,
+                {
+                  backgroundColor: colors.surface,
+                  borderColor: colors.border,
+                  opacity: nextTopic ? 1 : 0.45,
+                },
+              ]}
+              disabled={!nextTopic}
+              onPress={() =>
+                nextTopic && router.replace(`/culture/${nextTopic.id}`)
+              }
+            >
+              <View style={styles.prevNextHeader}>
+                <Text
+                  style={[styles.prevNextOverline, { color: colors.textMuted }]}
+                >
+                  NEXT
+                </Text>
+                <Ionicons
+                  name="arrow-forward"
+                  size={14}
+                  color={colors.textMuted}
+                />
+              </View>
+              <Text
+                style={[styles.prevNextTitle, { color: colors.textPrimary }]}
+                numberOfLines={1}
+              >
+                {nextTopic ? nextTopic.title : 'Last Topic'}
+              </Text>
+            </TouchableOpacity>
+          </View>
         </View>
       </ScrollView>
 
@@ -296,9 +445,12 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  heroEmoji: {
-    fontSize: 48,
-    marginBottom: 8,
+  illustrationWrap: {
+    borderRadius: Radii.lg,
+    overflow: 'hidden',
+    marginBottom: Spacing.md,
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.22)',
   },
   heroRegion: {
     ...Typography.overline,
@@ -331,6 +483,26 @@ const styles = StyleSheet.create({
   },
   body: {
     padding: Spacing.xl,
+  },
+  actionRow: {
+    flexDirection: 'row',
+    gap: Spacing.sm,
+    marginBottom: Spacing.sm,
+  },
+  actionPill: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    paddingVertical: 10,
+    paddingHorizontal: 10,
+    borderRadius: Radii.md,
+    borderWidth: 1,
+  },
+  actionPillText: {
+    fontSize: 12,
+    fontWeight: '700',
   },
   sectionLabel: {
     ...Typography.h2,
@@ -430,6 +602,33 @@ const styles = StyleSheet.create({
     ...Typography.caption,
     fontWeight: '400',
     marginTop: 2,
+  },
+  prevNextRow: {
+    flexDirection: 'row',
+    gap: Spacing.md,
+    marginTop: Spacing.xxl,
+  },
+  prevNextCard: {
+    flex: 1,
+    borderRadius: Radii.md + 2,
+    padding: 12,
+    borderWidth: 1,
+  },
+  nextCard: {
+    alignItems: 'flex-end',
+  },
+  prevNextHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    marginBottom: 4,
+  },
+  prevNextOverline: {
+    ...Typography.overline,
+  },
+  prevNextTitle: {
+    fontSize: 13,
+    fontWeight: '700',
   },
   footerBar: {
     padding: Spacing.lg,
