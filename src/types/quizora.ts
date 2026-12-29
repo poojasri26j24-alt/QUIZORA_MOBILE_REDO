@@ -62,6 +62,8 @@ export interface QuizHistoryEntry {
   id: string;
   title: string;
   topicId: string;
+  categoryId?: string;
+  difficulty?: QuizDifficultyFilter;
   totalQuestions: number;
   answeredCount: number;
   correctCount: number;

@@ -50,6 +50,7 @@ export function ChallengesScreen() {
       id: `${Date.now()}-daily-q`,
       title: 'Daily Question',
       topicId: dailyQuestion.topicId,
+      difficulty: dailyQuestion.difficulty,
       totalQuestions: 1,
       answeredCount: 1,
       correctCount: isRight ? 1 : 0,

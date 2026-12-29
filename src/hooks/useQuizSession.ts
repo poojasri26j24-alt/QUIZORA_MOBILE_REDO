@@ -178,6 +178,8 @@ export function useQuizSession({
       id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
       title: sessionTitle,
       topicId: result.topicId,
+      categoryId: isCustomQuiz ? categoryId : topic.categoryId,
+      difficulty,
       totalQuestions: questions.length,
       answeredCount: correctCount + incorrectCount,
       correctCount,

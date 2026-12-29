@@ -1,3 +1,4 @@
+export * from './analytics/AnalyticsCharts';
 export * from './common/CulturalIllustration';
 export * from './common/QuizoraLogo';
 export * from './common/StatPill';
