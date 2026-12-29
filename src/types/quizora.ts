@@ -58,6 +58,20 @@ export interface QuizScoreRecord {
   completedAt: string;
 }
 
+export interface QuizHistoryEntry {
+  id: string;
+  title: string;
+  topicId: string;
+  totalQuestions: number;
+  answeredCount: number;
+  correctCount: number;
+  incorrectCount: number;
+  accuracy: number;
+  xpEarned: number;
+  timeTakenSeconds: number;
+  completedAt: string;
+}
+
 export interface QuizResultSummary {
   topicId: string;
   score: number;
@@ -113,6 +127,7 @@ export interface UserProgressState {
   recentTopicIds: string[];
   lastStudiedTopicId: string | null;
   quizScores: Record<string, QuizScoreRecord>;
+  quizHistory: QuizHistoryEntry[];
 }
 
 export type RootStackParamList = {

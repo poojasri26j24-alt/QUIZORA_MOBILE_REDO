@@ -1,6 +1,10 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { APP_CONFIG } from '../constants';
-import type { QuizScoreRecord, UserProgressState } from '../types';
+import type {
+  QuizHistoryEntry,
+  QuizScoreRecord,
+  UserProgressState,
+} from '../types';
 
 const STORAGE_KEY = '@quizora/user_progress_v1';
 
@@ -55,12 +59,14 @@ export interface IProgressRepository {
   completeChallenge(
     currentState: UserProgressState,
     challengeKey: string,
-    xpEarned: number
+    xpEarned: number,
+    historyEntry?: QuizHistoryEntry
   ): UserProgressState;
   saveQuizResult(
     currentState: UserProgressState,
     record: QuizScoreRecord,
-    xpEarned: number
+    xpEarned: number,
+    historyEntry?: QuizHistoryEntry
   ): UserProgressState;
   resetProgress(): UserProgressState;
 }
@@ -77,6 +83,7 @@ const DEFAULT_STATE: UserProgressState = {
   recentTopicIds: [],
   lastStudiedTopicId: null,
   quizScores: {},
+  quizHistory: [],
 };
 
 class PersistentProgressRepository implements IProgressRepository {
@@ -96,6 +103,7 @@ class PersistentProgressRepository implements IProgressRepository {
       bookmarkedTopicIds: [...this.state.bookmarkedTopicIds],
       recentTopicIds: [...this.state.recentTopicIds],
       quizScores: { ...this.state.quizScores },
+      quizHistory: [...this.state.quizHistory],
     };
   }
 
@@ -120,6 +128,7 @@ class PersistentProgressRepository implements IProgressRepository {
           ? parsed.recentTopicIds
           : [],
         quizScores: parsed.quizScores ?? {},
+        quizHistory: Array.isArray(parsed.quizHistory) ? parsed.quizHistory : [],
       };
     } catch {
       // Keep default state if storage is unreadable
@@ -182,14 +191,13 @@ class PersistentProgressRepository implements IProgressRepository {
   completeChallenge(
     currentState: UserProgressState,
     challengeKey: string,
-    xpEarned: number
+    xpEarned: number,
+    historyEntry?: QuizHistoryEntry
   ): UserProgressState {
-    // Prevent duplicate reward collection
-    if (currentState.completedChallengeIds.includes(challengeKey)) {
-      return this.loadProgress();
-    }
+    const alreadyClaimed =
+      currentState.completedChallengeIds.includes(challengeKey);
+    const safeXp = alreadyClaimed ? 0 : Math.max(0, xpEarned);
 
-    const safeXp = Math.max(0, xpEarned);
     const streak =
       safeXp > 0
         ? computeNextStreak(
@@ -201,16 +209,22 @@ class PersistentProgressRepository implements IProgressRepository {
             lastActiveDate: currentState.lastActiveDate,
           };
 
+    const nextHistory = historyEntry
+      ? [historyEntry, ...currentState.quizHistory].slice(0, 50)
+      : currentState.quizHistory;
+
+    const nextChallenges = alreadyClaimed
+      ? currentState.completedChallengeIds
+      : [...currentState.completedChallengeIds, challengeKey];
+
     this.state = {
       ...currentState,
       xp: currentState.xp + safeXp,
       dailyXpEarned: currentState.dailyXpEarned + safeXp,
       streakDays: streak.streakDays,
       lastActiveDate: streak.lastActiveDate,
-      completedChallengeIds: [
-        ...currentState.completedChallengeIds,
-        challengeKey,
-      ],
+      completedChallengeIds: nextChallenges,
+      quizHistory: nextHistory,
     };
     this.persistAsync(this.state);
     return this.loadProgress();
@@ -219,7 +233,8 @@ class PersistentProgressRepository implements IProgressRepository {
   saveQuizResult(
     currentState: UserProgressState,
     record: QuizScoreRecord,
-    xpEarned: number
+    xpEarned: number,
+    historyEntry?: QuizHistoryEntry
   ): UserProgressState {
     const existing = currentState.quizScores[record.topicId];
     const bestRecord =
@@ -245,6 +260,10 @@ class PersistentProgressRepository implements IProgressRepository {
       ...currentState.recentTopicIds.filter((id) => id !== record.topicId),
     ].slice(0, 10);
 
+    const nextHistory = historyEntry
+      ? [historyEntry, ...currentState.quizHistory].slice(0, 50)
+      : currentState.quizHistory;
+
     this.state = {
       ...currentState,
       xp: currentState.xp + xpEarned,
@@ -258,6 +277,7 @@ class PersistentProgressRepository implements IProgressRepository {
         ...currentState.quizScores,
         [record.topicId]: bestRecord,
       },
+      quizHistory: nextHistory,
     };
     this.persistAsync(this.state);
     return this.loadProgress();
@@ -271,6 +291,7 @@ class PersistentProgressRepository implements IProgressRepository {
       bookmarkedTopicIds: [],
       recentTopicIds: [],
       quizScores: {},
+      quizHistory: [],
     };
     this.persistAsync(this.state);
     return this.loadProgress();

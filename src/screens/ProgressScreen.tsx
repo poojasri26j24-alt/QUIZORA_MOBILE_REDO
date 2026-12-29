@@ -1,24 +1,55 @@
-import React from 'react';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import React, { useMemo } from 'react';
+import { ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
+import { router } from 'expo-router';
 import { ThemeToggleButton } from '../components';
 import { Radii, Spacing, Typography } from '../constants';
 import { quizService, topicService } from '../services';
 import { useProgressStore, useTheme } from '../stores';
-import { calculateAccuracy, getRankForXp } from '../utils';
+import { calculateAccuracy, formatDuration, getRankForXp } from '../utils';
 
 export function ProgressScreen() {
   const { colors } = useTheme();
   const progress = useProgressStore();
-  const { xp, streakDays, completedTopicIds, quizScores } = progress;
+  const { xp, streakDays, completedTopicIds, quizHistory } = progress;
+
   const allTopics = topicService.getAllTopics();
   const badges = quizService.evaluateBadges(progress);
   const rank = getRankForXp(xp);
-  const completionPercent = calculateAccuracy(
+  const topicCompletionPercent = calculateAccuracy(
     completedTopicIds.length,
     allTopics.length
   );
+
+  // Calculate all quiz metrics directly from actual saved quizHistory records
+  const stats = useMemo(() => {
+    const totalQuizzesAttempted = quizHistory.length;
+    const totalQuestionsAnswered = quizHistory.reduce(
+      (sum, entry) => sum + entry.answeredCount,
+      0
+    );
+    const correctAnswers = quizHistory.reduce(
+      (sum, entry) => sum + entry.correctCount,
+      0
+    );
+    const incorrectAnswers = quizHistory.reduce(
+      (sum, entry) => sum + entry.incorrectCount,
+      0
+    );
+    const overallAccuracy = calculateAccuracy(
+      correctAnswers,
+      totalQuestionsAnswered
+    );
+
+    return {
+      totalQuizzesAttempted,
+      totalQuestionsAnswered,
+      correctAnswers,
+      incorrectAnswers,
+      overallAccuracy,
+    };
+  }, [quizHistory]);
 
   return (
     <SafeAreaView
@@ -28,10 +59,10 @@ export function ProgressScreen() {
       <View style={styles.header}>
         <View style={styles.headerText}>
           <Text style={[styles.title, { color: colors.textPrimary }]}>
-            Your Progress
+            Progress Dashboard
           </Text>
           <Text style={[styles.subtitle, { color: colors.textSecondary }]}>
-            Track mastery, streaks, and quiz scores
+            Calculated from your saved learning & quiz records
           </Text>
         </View>
         <ThemeToggleButton />
@@ -41,7 +72,7 @@ export function ProgressScreen() {
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
       >
-        {/* Mastery Overview Card */}
+        {/* Top Mastery & Streak Card */}
         <View
           style={[
             styles.masteryCard,
@@ -59,38 +90,261 @@ export function ProgressScreen() {
             </View>
             <View
               style={[
-                styles.percentBadge,
+                styles.streakBadge,
                 { backgroundColor: colors.accentSoft },
               ]}
             >
-              <Text style={[styles.percentText, { color: colors.accent }]}>
-                {completionPercent}%
+              <Ionicons name="flame" size={16} color={colors.coral} />
+              <Text style={[styles.streakText, { color: colors.textPrimary }]}>
+                {streakDays}d streak
               </Text>
             </View>
           </View>
 
           <View
-            style={[styles.progressTrack, { backgroundColor: colors.surfaceAlt }]}
+            style={[
+              styles.progressTrack,
+              { backgroundColor: colors.surfaceAlt },
+            ]}
           >
             <View
               style={[
                 styles.progressFill,
                 {
-                  width: `${completionPercent}%`,
+                  width: `${topicCompletionPercent}%`,
                   backgroundColor: colors.accent,
                 },
               ]}
             />
           </View>
           <Text style={[styles.masterySub, { color: colors.textSecondary }]}>
-            {completedTopicIds.length} of {allTopics.length} cultural modules
-            completed · {xp} XP · {streakDays}-day streak
+            {completedTopicIds.length} of {allTopics.length} completed topics ·{' '}
+            {xp} total points
           </Text>
+        </View>
+
+        {/* Primary Metrics Grid (Calculated from saved records) */}
+        <Text style={[styles.sectionTitle, { color: colors.textPrimary }]}>
+          Learning & Quiz Metrics
+        </Text>
+        <View style={styles.metricsGrid}>
+          <View
+            style={[
+              styles.metricTile,
+              { backgroundColor: colors.surface, borderColor: colors.border },
+            ]}
+          >
+            <Text style={[styles.metricValue, { color: colors.primary }]}>
+              {stats.totalQuizzesAttempted}
+            </Text>
+            <Text style={[styles.metricLabel, { color: colors.textSecondary }]}>
+              Quizzes Attempted
+            </Text>
+          </View>
+
+          <View
+            style={[
+              styles.metricTile,
+              { backgroundColor: colors.surface, borderColor: colors.border },
+            ]}
+          >
+            <Text style={[styles.metricValue, { color: colors.primary }]}>
+              {stats.totalQuestionsAnswered}
+            </Text>
+            <Text style={[styles.metricLabel, { color: colors.textSecondary }]}>
+              Questions Answered
+            </Text>
+          </View>
+
+          <View
+            style={[
+              styles.metricTile,
+              { backgroundColor: colors.surface, borderColor: colors.border },
+            ]}
+          >
+            <Text style={[styles.metricValue, { color: colors.success }]}>
+              {stats.correctAnswers}
+            </Text>
+            <Text style={[styles.metricLabel, { color: colors.textSecondary }]}>
+              Correct Answers
+            </Text>
+          </View>
+
+          <View
+            style={[
+              styles.metricTile,
+              { backgroundColor: colors.surface, borderColor: colors.border },
+            ]}
+          >
+            <Text style={[styles.metricValue, { color: colors.error }]}>
+              {stats.incorrectAnswers}
+            </Text>
+            <Text style={[styles.metricLabel, { color: colors.textSecondary }]}>
+              Incorrect Answers
+            </Text>
+          </View>
+
+          <View
+            style={[
+              styles.metricTile,
+              { backgroundColor: colors.surface, borderColor: colors.border },
+            ]}
+          >
+            <Text style={[styles.metricValue, { color: colors.accent }]}>
+              {stats.overallAccuracy}%
+            </Text>
+            <Text style={[styles.metricLabel, { color: colors.textSecondary }]}>
+              Overall Accuracy
+            </Text>
+          </View>
+
+          <View
+            style={[
+              styles.metricTile,
+              { backgroundColor: colors.surface, borderColor: colors.border },
+            ]}
+          >
+            <Text style={[styles.metricValue, { color: colors.accent }]}>
+              {xp}
+            </Text>
+            <Text style={[styles.metricLabel, { color: colors.textSecondary }]}>
+              Total Points
+            </Text>
+          </View>
+        </View>
+
+        {/* Completed Topics */}
+        <Text style={[styles.sectionTitle, { color: colors.textPrimary }]}>
+          Completed Topics ({completedTopicIds.length}/{allTopics.length})
+        </Text>
+        <View style={styles.listSection}>
+          {completedTopicIds.length === 0 ? (
+            <View
+              style={[
+                styles.emptyCard,
+                { backgroundColor: colors.surface, borderColor: colors.border },
+              ]}
+            >
+              <Text
+                style={[styles.emptyText, { color: colors.textSecondary }]}
+              >
+                No completed topics yet. Read a cultural lesson or pass a quiz
+                to track progress!
+              </Text>
+            </View>
+          ) : (
+            completedTopicIds.map((topicId) => {
+              const topic = topicService.getTopicById(topicId);
+              return (
+                <TouchableOpacity
+                  key={topicId}
+                  style={[
+                    styles.historyRow,
+                    {
+                      backgroundColor: colors.surface,
+                      borderColor: colors.border,
+                    },
+                  ]}
+                  onPress={() => router.push(`/culture/${topic.id}`)}
+                >
+                  <Text style={styles.historyEmoji}>{topic.emoji}</Text>
+                  <View style={styles.historyInfo}>
+                    <Text
+                      style={[
+                        styles.historyTitle,
+                        { color: colors.textPrimary },
+                      ]}
+                    >
+                      {topic.title}
+                    </Text>
+                    <Text
+                      style={[
+                        styles.historySub,
+                        { color: colors.textSecondary },
+                      ]}
+                    >
+                      {topic.region} · {topic.difficulty}
+                    </Text>
+                  </View>
+                  <Ionicons
+                    name="checkmark-circle"
+                    size={20}
+                    color={colors.success}
+                  />
+                </TouchableOpacity>
+              );
+            })
+          )}
+        </View>
+
+        {/* Quiz History */}
+        <Text style={[styles.sectionTitle, { color: colors.textPrimary }]}>
+          Quiz History ({quizHistory.length})
+        </Text>
+        <View style={styles.listSection}>
+          {quizHistory.length === 0 ? (
+            <View
+              style={[
+                styles.emptyCard,
+                { backgroundColor: colors.surface, borderColor: colors.border },
+              ]}
+            >
+              <Text
+                style={[styles.emptyText, { color: colors.textSecondary }]}
+              >
+                No quizzes attempted yet. Take your first quiz in the Quiz tab!
+              </Text>
+            </View>
+          ) : (
+            quizHistory.map((entry) => (
+              <View
+                key={entry.id}
+                style={[
+                  styles.historyCard,
+                  {
+                    backgroundColor: colors.surface,
+                    borderColor: colors.border,
+                  },
+                ]}
+              >
+                <View style={styles.historyCardTop}>
+                  <Text
+                    style={[
+                      styles.historyTitle,
+                      { color: colors.textPrimary, flex: 1 },
+                    ]}
+                    numberOfLines={1}
+                  >
+                    {entry.title}
+                  </Text>
+                  <Text
+                    style={[styles.historyScore, { color: colors.success }]}
+                  >
+                    {entry.correctCount}/{entry.totalQuestions} (
+                    {entry.accuracy}%)
+                  </Text>
+                </View>
+                <View style={styles.historyCardBottom}>
+                  <Text
+                    style={[styles.historySub, { color: colors.textMuted }]}
+                  >
+                    {new Date(entry.completedAt).toLocaleDateString()}
+                    {entry.timeTakenSeconds > 0
+                      ? ` · ${formatDuration(entry.timeTakenSeconds)}`
+                      : ''}
+                  </Text>
+                  <Text style={[styles.xpBadge, { color: colors.accent }]}>
+                    +{entry.xpEarned} pts
+                  </Text>
+                </View>
+              </View>
+            ))
+          )}
         </View>
 
         {/* Badges */}
         <Text style={[styles.sectionTitle, { color: colors.textPrimary }]}>
-          Cultural Badges
+          Achievement Badges
         </Text>
         <View style={styles.listSection}>
           {badges.map((badge) => (
@@ -143,64 +397,6 @@ export function ProgressScreen() {
             </View>
           ))}
         </View>
-
-        {/* Quiz Scores */}
-        <Text style={[styles.sectionTitle, { color: colors.textPrimary }]}>
-          Quiz Performance
-        </Text>
-        <View style={styles.listSection}>
-          {Object.values(quizScores).length === 0 ? (
-            <View
-              style={[
-                styles.historyRow,
-                {
-                  backgroundColor: colors.surface,
-                  borderColor: colors.border,
-                },
-              ]}
-            >
-              <Text style={[styles.historySub, { color: colors.textSecondary }]}>
-                No quizzes completed yet. Take a quiz to see your scores here!
-              </Text>
-            </View>
-          ) : (
-            Object.values(quizScores).map((record) => {
-              const topic = topicService.getTopicById(record.topicId);
-              return (
-                <View
-                  key={record.topicId}
-                  style={[
-                    styles.historyRow,
-                    {
-                      backgroundColor: colors.surface,
-                      borderColor: colors.border,
-                    },
-                  ]}
-                >
-                  <Text style={styles.historyEmoji}>{topic.emoji}</Text>
-                  <View style={styles.historyInfo}>
-                    <Text
-                      style={[
-                        styles.historyTitle,
-                        { color: colors.textPrimary },
-                      ]}
-                    >
-                      {topic.title}
-                    </Text>
-                    <Text
-                      style={[styles.historySub, { color: colors.textSecondary }]}
-                    >
-                      Accuracy: {record.accuracy}%
-                    </Text>
-                  </View>
-                  <Text style={[styles.historyScore, { color: colors.success }]}>
-                    {record.score}/{record.total}
-                  </Text>
-                </View>
-              );
-            })
-          )}
-        </View>
       </ScrollView>
     </SafeAreaView>
   );
@@ -251,13 +447,16 @@ const styles = StyleSheet.create({
     ...Typography.h2,
     marginTop: 2,
   },
-  percentBadge: {
-    paddingHorizontal: 12,
+  streakBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    paddingHorizontal: 11,
     paddingVertical: 6,
     borderRadius: Radii.pill,
   },
-  percentText: {
-    fontSize: 15,
+  streakText: {
+    fontSize: 13,
     fontWeight: '800',
   },
   progressTrack: {
@@ -281,9 +480,86 @@ const styles = StyleSheet.create({
     marginTop: Spacing.xxl,
     marginBottom: 10,
   },
+  metricsGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    paddingHorizontal: Spacing.xl,
+    gap: 10,
+  },
+  metricTile: {
+    width: '48%',
+    borderRadius: Radii.md + 2,
+    padding: 14,
+    borderWidth: 1,
+  },
+  metricValue: {
+    fontSize: 22,
+    fontWeight: '800',
+  },
+  metricLabel: {
+    ...Typography.caption,
+    fontWeight: '500',
+    marginTop: 3,
+  },
   listSection: {
     paddingHorizontal: Spacing.xl,
     gap: 10,
+  },
+  emptyCard: {
+    borderRadius: Radii.md,
+    padding: Spacing.lg,
+    borderWidth: 1,
+  },
+  emptyText: {
+    ...Typography.bodySmall,
+  },
+  historyRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    padding: 14,
+    borderRadius: Radii.md,
+    borderWidth: 1,
+  },
+  historyEmoji: {
+    fontSize: 24,
+    marginRight: Spacing.md,
+  },
+  historyInfo: {
+    flex: 1,
+  },
+  historyTitle: {
+    fontSize: 14,
+    fontWeight: '700',
+  },
+  historySub: {
+    ...Typography.caption,
+    fontWeight: '400',
+    marginTop: 2,
+  },
+  historyCard: {
+    padding: 14,
+    borderRadius: Radii.md,
+    borderWidth: 1,
+    gap: 6,
+  },
+  historyCardTop: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    gap: Spacing.sm,
+  },
+  historyCardBottom: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+  },
+  historyScore: {
+    fontSize: 13,
+    fontWeight: '800',
+  },
+  xpBadge: {
+    fontSize: 12,
+    fontWeight: '800',
   },
   badgeRow: {
     flexDirection: 'row',
@@ -314,32 +590,5 @@ const styles = StyleSheet.create({
     ...Typography.caption,
     fontWeight: '400',
     marginTop: 2,
-  },
-  historyRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    padding: 14,
-    borderRadius: Radii.md,
-    borderWidth: 1,
-  },
-  historyEmoji: {
-    fontSize: 24,
-    marginRight: Spacing.md,
-  },
-  historyInfo: {
-    flex: 1,
-  },
-  historyTitle: {
-    fontSize: 14,
-    fontWeight: '700',
-  },
-  historySub: {
-    ...Typography.caption,
-    fontWeight: '400',
-    marginTop: 2,
-  },
-  historyScore: {
-    fontSize: 15,
-    fontWeight: '800',
   },
 });

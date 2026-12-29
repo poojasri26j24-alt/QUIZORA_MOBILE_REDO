@@ -1,18 +1,23 @@
 import React, { createContext, useContext, useEffect, useState } from 'react';
 import { progressRepository } from '../database';
 import { calculateAccuracy } from '../utils';
-import type { UserProgressState } from '../types';
+import type { QuizHistoryEntry, UserProgressState } from '../types';
 
 interface ProgressStoreValue extends UserProgressState {
   markTopicStudied: (topicId: string) => void;
   toggleBookmark: (topicId: string) => void;
   toggleTopicCompleted: (topicId: string) => void;
-  completeChallenge: (challengeKey: string, xpEarned: number) => void;
+  completeChallenge: (
+    challengeKey: string,
+    xpEarned: number,
+    historyEntry?: QuizHistoryEntry
+  ) => void;
   recordQuizCompletion: (
     topicId: string,
     score: number,
     total: number,
-    xpEarned: number
+    xpEarned: number,
+    historyEntry?: QuizHistoryEntry
   ) => void;
   resetProgress: () => void;
 }
@@ -48,9 +53,18 @@ export function ProgressProvider({ children }: { children: React.ReactNode }) {
     setState((prev) => progressRepository.toggleTopicCompleted(prev, topicId));
   };
 
-  const completeChallenge = (challengeKey: string, xpEarned: number) => {
+  const completeChallenge = (
+    challengeKey: string,
+    xpEarned: number,
+    historyEntry?: QuizHistoryEntry
+  ) => {
     setState((prev) =>
-      progressRepository.completeChallenge(prev, challengeKey, xpEarned)
+      progressRepository.completeChallenge(
+        prev,
+        challengeKey,
+        xpEarned,
+        historyEntry
+      )
     );
   };
 
@@ -58,7 +72,8 @@ export function ProgressProvider({ children }: { children: React.ReactNode }) {
     topicId: string,
     score: number,
     total: number,
-    xpEarned: number
+    xpEarned: number,
+    historyEntry?: QuizHistoryEntry
   ) => {
     setState((prev) =>
       progressRepository.saveQuizResult(
@@ -70,7 +85,8 @@ export function ProgressProvider({ children }: { children: React.ReactNode }) {
           accuracy: calculateAccuracy(score, total),
           completedAt: new Date().toISOString(),
         },
-        xpEarned
+        xpEarned,
+        historyEntry
       )
     );
   };

@@ -174,17 +174,33 @@ export function useQuizSession({
       maxXpReward
     );
 
+    const historyEntry = {
+      id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+      title: sessionTitle,
+      topicId: result.topicId,
+      totalQuestions: questions.length,
+      answeredCount: correctCount + incorrectCount,
+      correctCount,
+      incorrectCount,
+      accuracy: result.accuracy,
+      xpEarned: isChallengeAlreadyClaimed ? 0 : result.xpEarned,
+      timeTakenSeconds: elapsed,
+      completedAt: new Date().toISOString(),
+    };
+
     if (challengeKey) {
       completeChallenge(
         challengeKey,
-        isChallengeAlreadyClaimed ? 0 : result.xpEarned
+        historyEntry.xpEarned,
+        historyEntry
       );
     } else {
       recordQuizCompletion(
         result.topicId,
         result.score,
         result.total,
-        result.xpEarned
+        result.xpEarned,
+        historyEntry
       );
     }
     setFinished(true);

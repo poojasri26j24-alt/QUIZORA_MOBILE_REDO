@@ -45,7 +45,20 @@ export function ChallengesScreen() {
     if (dailyAnswered) return;
     setSelectedDailyOption(index);
     const isRight = quizService.evaluateAnswer(dailyQuestion, index);
-    completeChallenge(dailyQuestionKey, isRight ? 50 : 0);
+    const earned = isRight ? 50 : 0;
+    completeChallenge(dailyQuestionKey, earned, {
+      id: `${Date.now()}-daily-q`,
+      title: 'Daily Question',
+      topicId: dailyQuestion.topicId,
+      totalQuestions: 1,
+      answeredCount: 1,
+      correctCount: isRight ? 1 : 0,
+      incorrectCount: isRight ? 0 : 1,
+      accuracy: isRight ? 100 : 0,
+      xpEarned: earned,
+      timeTakenSeconds: 0,
+      completedAt: new Date().toISOString(),
+    });
   };
 
   const badges = quizService.evaluateBadges(progress);
