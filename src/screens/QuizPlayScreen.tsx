@@ -316,26 +316,32 @@ export function QuizPlayScreen({
               {
                 backgroundColor: isCorrect
                   ? colors.successSoft
-                  : isTimedOut
-                    ? colors.errorSoft
-                    : colors.accentSoft,
-                borderColor: isCorrect
-                  ? colors.success
-                  : isTimedOut
-                    ? colors.error
-                    : colors.accent,
+                  : colors.errorSoft,
+                borderColor: isCorrect ? colors.success : colors.error,
               },
             ]}
           >
-            <Text style={[styles.feedbackTitle, { color: colors.textPrimary }]}>
-              {isCorrect
-                ? 'Correct! Well done.'
-                : isTimedOut
-                  ? 'Time is up! Here is the cultural insight:'
-                  : 'Not quite! Here is the cultural insight:'}
-            </Text>
+            <View style={styles.feedbackHeader}>
+              <Ionicons
+                name={isCorrect ? 'checkmark-circle' : 'close-circle'}
+                size={20}
+                color={isCorrect ? colors.success : colors.error}
+              />
+              <Text
+                style={[
+                  styles.feedbackTitle,
+                  { color: isCorrect ? colors.success : colors.error },
+                ]}
+              >
+                {isCorrect
+                  ? 'Correct!'
+                  : isTimedOut
+                    ? 'Time’s Up — Incorrect'
+                    : 'Incorrect'}
+              </Text>
+            </View>
             <Text
-              style={[styles.feedbackBody, { color: colors.textSecondary }]}
+              style={[styles.feedbackBody, { color: colors.textPrimary }]}
             >
               {currentQuestion.explanation}
             </Text>
@@ -467,12 +473,17 @@ const styles = StyleSheet.create({
     marginTop: 20,
     borderRadius: Radii.md + 2,
     padding: 16,
-    borderWidth: 1,
+    borderWidth: 1.5,
+  },
+  feedbackHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    marginBottom: 6,
   },
   feedbackTitle: {
-    fontSize: 14,
+    fontSize: 15,
     fontWeight: '800',
-    marginBottom: 4,
   },
   feedbackBody: {
     ...Typography.bodySmall,

@@ -39,44 +39,69 @@ export function QuizOptionButton({
         : colors.border
     : colors.border;
 
+  const letterBg = hasAnswered
+    ? isCorrectOption
+      ? colors.success
+      : isSelected
+        ? colors.error
+        : colors.surfaceAlt
+    : colors.surfaceAlt;
+
+  const letterColor =
+    hasAnswered && (isCorrectOption || isSelected)
+      ? '#FFFFFF'
+      : colors.primary;
+
   return (
     <TouchableOpacity
+      disabled={hasAnswered}
       style={[
         styles.optionCard,
         {
           backgroundColor: cardBackground,
           borderColor: cardBorder,
+          opacity: hasAnswered && !isCorrectOption && !isSelected ? 0.65 : 1,
         },
       ]}
       activeOpacity={0.85}
       onPress={onPress}
     >
-      <View
-        style={[
-          styles.optionLetter,
-          { backgroundColor: colors.surfaceAlt },
-        ]}
-      >
-        <Text style={[styles.optionLetterText, { color: colors.primary }]}>
+      <View style={[styles.optionLetter, { backgroundColor: letterBg }]}>
+        <Text style={[styles.optionLetterText, { color: letterColor }]}>
           {String.fromCharCode(65 + index)}
         </Text>
       </View>
-      <Text
-        style={[
-          styles.optionText,
-          {
-            color: colors.textPrimary,
-            fontWeight: hasAnswered && isCorrectOption ? '700' : '500',
-          },
-        ]}
-      >
-        {label}
-      </Text>
+
+      <View style={styles.textColumn}>
+        <Text
+          style={[
+            styles.optionText,
+            {
+              color: colors.textPrimary,
+              fontWeight:
+                hasAnswered && (isCorrectOption || isSelected) ? '700' : '500',
+            },
+          ]}
+        >
+          {label}
+        </Text>
+        {hasAnswered && isSelected && !isCorrectOption && (
+          <Text style={[styles.statusTag, { color: colors.error }]}>
+            Your answer (Incorrect)
+          </Text>
+        )}
+        {hasAnswered && isCorrectOption && (
+          <Text style={[styles.statusTag, { color: colors.success }]}>
+            {isSelected ? 'Your answer (Correct)' : 'Correct answer'}
+          </Text>
+        )}
+      </View>
+
       {hasAnswered && isCorrectOption && (
-        <Ionicons name="checkmark-circle" size={20} color={colors.success} />
+        <Ionicons name="checkmark-circle" size={22} color={colors.success} />
       )}
       {hasAnswered && isSelected && !isCorrectOption && (
-        <Ionicons name="close-circle" size={20} color={colors.error} />
+        <Ionicons name="close-circle" size={22} color={colors.error} />
       )}
     </TouchableOpacity>
   );
@@ -92,8 +117,8 @@ const styles = StyleSheet.create({
     gap: Spacing.md,
   },
   optionLetter: {
-    width: 30,
-    height: 30,
+    width: 32,
+    height: 32,
     borderRadius: Radii.sm,
     alignItems: 'center',
     justifyContent: 'center',
@@ -102,8 +127,15 @@ const styles = StyleSheet.create({
     fontSize: 13,
     fontWeight: '800',
   },
+  textColumn: {
+    flex: 1,
+  },
   optionText: {
     ...Typography.body,
-    flex: 1,
+  },
+  statusTag: {
+    fontSize: 11,
+    fontWeight: '700',
+    marginTop: 2,
   },
 });
