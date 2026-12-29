@@ -1,6 +1,19 @@
 import { CULTURE_TOPICS, DAILY_SPOTLIGHT } from '../data';
-import { filterTopics } from '../utils';
-import type { CultureTopic, RegionKey, UserProgressState } from '../types';
+import { filterTopics, sortTopics } from '../utils';
+import type {
+  CultureTopic,
+  RegionKey,
+  TopicSortOption,
+  UserProgressState,
+} from '../types';
+
+export interface TopicSearchParams {
+  query: string;
+  categoryId: 'all' | string;
+  sortBy: TopicSortOption;
+  onlyBookmarked: boolean;
+  bookmarkedTopicIds: string[];
+}
 
 export const topicService = {
   getAllTopics(): CultureTopic[] {
@@ -16,6 +29,16 @@ export const topicService = {
   getRelatedTopics(topicId: string): CultureTopic[] {
     const current = this.getTopicById(topicId);
     return current.relatedTopicIds
+      .map((id) => CULTURE_TOPICS.find((t) => t.id === id))
+      .filter((t): t is CultureTopic => Boolean(t));
+  },
+
+  getPopularTopics(limit = 5): CultureTopic[] {
+    return sortTopics(CULTURE_TOPICS, 'popular').slice(0, limit);
+  },
+
+  getRecentTopics(recentTopicIds: string[]): CultureTopic[] {
+    return recentTopicIds
       .map((id) => CULTURE_TOPICS.find((t) => t.id === id))
       .filter((t): t is CultureTopic => Boolean(t));
   },
@@ -54,6 +77,33 @@ export const topicService = {
     searchQuery: string
   ): CultureTopic[] {
     return filterTopics(CULTURE_TOPICS, region, searchQuery);
+  },
+
+  searchAndSortTopics({
+    query,
+    categoryId,
+    sortBy,
+    onlyBookmarked,
+    bookmarkedTopicIds,
+  }: TopicSearchParams): CultureTopic[] {
+    const q = query.trim().toLowerCase();
+    const filtered = CULTURE_TOPICS.filter((topic) => {
+      if (categoryId !== 'all' && topic.categoryId !== categoryId) {
+        return false;
+      }
+      if (onlyBookmarked && !bookmarkedTopicIds.includes(topic.id)) {
+        return false;
+      }
+      if (!q) return true;
+      return (
+        topic.title.toLowerCase().includes(q) ||
+        topic.subtitle.toLowerCase().includes(q) ||
+        topic.region.toLowerCase().includes(q) ||
+        topic.introduction.toLowerCase().includes(q)
+      );
+    });
+
+    return sortTopics(filtered, sortBy);
   },
 
   getDailySpotlight() {

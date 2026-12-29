@@ -20,9 +20,11 @@ interface CultureDetailScreenProps {
 
 export function CultureDetailScreen({ moduleId }: CultureDetailScreenProps) {
   const { colors } = useTheme();
-  const { markTopicStudied } = useProgressStore();
+  const { markTopicStudied, bookmarkedTopicIds, toggleBookmark } =
+    useProgressStore();
   const topic = topicService.getTopicById(moduleId);
   const relatedTopics = topicService.getRelatedTopics(topic.id);
+  const isBookmarked = bookmarkedTopicIds.includes(topic.id);
 
   useEffect(() => {
     markTopicStudied(topic.id);
@@ -52,9 +54,21 @@ export function CultureDetailScreen({ moduleId }: CultureDetailScreenProps) {
           end={{ x: 1, y: 1 }}
           style={styles.hero}
         >
-          <TouchableOpacity style={styles.backButton} onPress={handleBack}>
-            <Ionicons name="arrow-back" size={22} color="#FFFFFF" />
-          </TouchableOpacity>
+          <View style={styles.heroTopRow}>
+            <TouchableOpacity style={styles.backButton} onPress={handleBack}>
+              <Ionicons name="arrow-back" size={22} color="#FFFFFF" />
+            </TouchableOpacity>
+            <TouchableOpacity
+              style={styles.backButton}
+              onPress={() => toggleBookmark(topic.id)}
+            >
+              <Ionicons
+                name={isBookmarked ? 'bookmark' : 'bookmark-outline'}
+                size={20}
+                color={isBookmarked ? '#F5B041' : '#FFFFFF'}
+              />
+            </TouchableOpacity>
+          </View>
           <Text style={styles.heroEmoji}>{topic.emoji}</Text>
           <Text style={styles.heroRegion}>{topic.region.toUpperCase()}</Text>
           <Text style={styles.heroTitle}>{topic.title}</Text>
@@ -268,6 +282,12 @@ const styles = StyleSheet.create({
     borderBottomLeftRadius: 28,
     borderBottomRightRadius: 28,
   },
+  heroTopRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 16,
+  },
   backButton: {
     width: 40,
     height: 40,
@@ -275,7 +295,6 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(0,0,0,0.22)',
     alignItems: 'center',
     justifyContent: 'center',
-    marginBottom: 16,
   },
   heroEmoji: {
     fontSize: 48,

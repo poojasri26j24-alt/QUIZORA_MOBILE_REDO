@@ -1,13 +1,13 @@
 import { APP_CONFIG } from '../constants';
 import type { QuizScoreRecord, UserProgressState } from '../types';
 
-/**
- * Repository abstraction for user progress persistence.
- * Starts with clean zeroed state so all displayed metrics reflect real user activity.
- */
 export interface IProgressRepository {
   loadProgress(): UserProgressState;
   markTopicStudied(
+    currentState: UserProgressState,
+    topicId: string
+  ): UserProgressState;
+  toggleBookmark(
     currentState: UserProgressState,
     topicId: string
   ): UserProgressState;
@@ -25,6 +25,8 @@ const DEFAULT_STATE: UserProgressState = {
   dailyGoalTargetXp: APP_CONFIG.dailyGoalTargetXp,
   streakDays: APP_CONFIG.initialStreakDays,
   completedTopicIds: [],
+  bookmarkedTopicIds: [],
+  recentTopicIds: [],
   lastStudiedTopicId: null,
   quizScores: {},
 };
@@ -36,6 +38,8 @@ class InMemoryProgressRepository implements IProgressRepository {
     return {
       ...this.state,
       completedTopicIds: [...this.state.completedTopicIds],
+      bookmarkedTopicIds: [...this.state.bookmarkedTopicIds],
+      recentTopicIds: [...this.state.recentTopicIds],
       quizScores: { ...this.state.quizScores },
     };
   }
@@ -44,9 +48,31 @@ class InMemoryProgressRepository implements IProgressRepository {
     currentState: UserProgressState,
     topicId: string
   ): UserProgressState {
+    const nextRecents = [
+      topicId,
+      ...currentState.recentTopicIds.filter((id) => id !== topicId),
+    ].slice(0, 10);
+
     this.state = {
       ...currentState,
       lastStudiedTopicId: topicId,
+      recentTopicIds: nextRecents,
+    };
+    return this.loadProgress();
+  }
+
+  toggleBookmark(
+    currentState: UserProgressState,
+    topicId: string
+  ): UserProgressState {
+    const exists = currentState.bookmarkedTopicIds.includes(topicId);
+    const nextBookmarks = exists
+      ? currentState.bookmarkedTopicIds.filter((id) => id !== topicId)
+      : [...currentState.bookmarkedTopicIds, topicId];
+
+    this.state = {
+      ...currentState,
+      bookmarkedTopicIds: nextBookmarks,
     };
     return this.loadProgress();
   }
@@ -69,12 +95,18 @@ class InMemoryProgressRepository implements IProgressRepository {
         ? 1
         : currentState.streakDays;
 
+    const nextRecents = [
+      record.topicId,
+      ...currentState.recentTopicIds.filter((id) => id !== record.topicId),
+    ].slice(0, 10);
+
     this.state = {
       ...currentState,
       xp: currentState.xp + xpEarned,
       dailyXpEarned: currentState.dailyXpEarned + xpEarned,
       streakDays: nextStreak,
       completedTopicIds: nextCompleted,
+      recentTopicIds: nextRecents,
       lastStudiedTopicId: record.topicId,
       quizScores: {
         ...currentState.quizScores,
@@ -89,6 +121,8 @@ class InMemoryProgressRepository implements IProgressRepository {
     this.state = {
       ...DEFAULT_STATE,
       completedTopicIds: [],
+      bookmarkedTopicIds: [],
+      recentTopicIds: [],
       quizScores: {},
     };
     return this.loadProgress();

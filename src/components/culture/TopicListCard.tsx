@@ -9,12 +9,16 @@ import { CulturalIllustration } from '../common/CulturalIllustration';
 interface TopicListCardProps {
   topic: CultureTopic;
   isCompleted: boolean;
+  isBookmarked?: boolean;
+  onToggleBookmark?: () => void;
   onPress: () => void;
 }
 
 export function TopicListCard({
   topic,
   isCompleted,
+  isBookmarked = false,
+  onToggleBookmark,
   onPress,
 }: TopicListCardProps) {
   const { colors } = useTheme();
@@ -41,19 +45,33 @@ export function TopicListCard({
           <Text style={[styles.region, { color: colors.coral }]}>
             {topic.region.toUpperCase()}
           </Text>
-          {isCompleted && (
-            <View
-              style={[
-                styles.doneBadge,
-                { backgroundColor: colors.successSoft },
-              ]}
-            >
-              <Ionicons name="checkmark" size={12} color={colors.success} />
-              <Text style={[styles.doneText, { color: colors.success }]}>
-                Completed
-              </Text>
-            </View>
-          )}
+          <View style={styles.topActions}>
+            {isCompleted && (
+              <View
+                style={[
+                  styles.doneBadge,
+                  { backgroundColor: colors.successSoft },
+                ]}
+              >
+                <Ionicons name="checkmark" size={12} color={colors.success} />
+                <Text style={[styles.doneText, { color: colors.success }]}>
+                  Completed
+                </Text>
+              </View>
+            )}
+            {onToggleBookmark && (
+              <TouchableOpacity
+                hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+                onPress={onToggleBookmark}
+              >
+                <Ionicons
+                  name={isBookmarked ? 'bookmark' : 'bookmark-outline'}
+                  size={18}
+                  color={isBookmarked ? colors.accent : colors.textMuted}
+                />
+              </TouchableOpacity>
+            )}
+          </View>
         </View>
         <Text style={[styles.title, { color: colors.textPrimary }]}>
           {topic.title}
@@ -93,6 +111,11 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     alignItems: 'center',
     marginBottom: Spacing.xs,
+  },
+  topActions: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.sm,
   },
   region: {
     ...Typography.overline,

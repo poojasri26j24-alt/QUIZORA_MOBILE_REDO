@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useState } from 'react';
 import {
   ScrollView,
   StyleSheet,
@@ -10,41 +10,65 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
-import { CategoryCard, ThemeToggleButton, TopicListCard } from '../components';
-import { REGIONS, Radii, Spacing, Typography } from '../constants';
+import {
+  CategoryCard,
+  CultureCard,
+  ThemeToggleButton,
+  TopicListCard,
+} from '../components';
+import { Radii, Spacing, Typography } from '../constants';
 import { useTopicSearch } from '../hooks';
 import { categoryService } from '../services';
 import { useProgressStore, useTheme } from '../stores';
+import type { TopicSortOption } from '../types';
 
-type LearnViewMode = 'categories' | 'lessons';
+type ExploreTabMode = 'topics' | 'categories';
+
+const SORT_OPTIONS: { key: TopicSortOption; label: string }[] = [
+  { key: 'popular', label: 'Popular' },
+  { key: 'title_asc', label: 'A–Z' },
+  { key: 'read_time', label: 'Quick Read' },
+  { key: 'xp_desc', label: 'Top XP' },
+];
 
 export function ExploreScreen() {
   const { colors } = useTheme();
-  const { completedTopicIds } = useProgressStore();
-  const [viewMode, setViewMode] = useState<LearnViewMode>('categories');
+  const { completedTopicIds, bookmarkedTopicIds, toggleBookmark } =
+    useProgressStore();
+  const [viewMode, setViewMode] = useState<ExploreTabMode>('topics');
 
-  const { selectedRegion, setSelectedRegion, query, setQuery, filteredTopics } =
-    useTopicSearch('All');
+  const allCategories = categoryService.getAllCategories();
 
-  const filteredCategories = useMemo(
-    () => categoryService.searchCategories(query),
-    [query]
-  );
+  const {
+    query,
+    setQuery,
+    selectedCategoryId,
+    setSelectedCategoryId,
+    sortBy,
+    setSortBy,
+    onlyBookmarked,
+    setOnlyBookmarked,
+    filteredTopics,
+    filteredCategories,
+    popularTopics,
+    recentTopics,
+    hasActiveFilters,
+    clearFilters,
+  } = useTopicSearch();
 
   return (
     <SafeAreaView
       style={[styles.safeArea, { backgroundColor: colors.background }]}
       edges={['top']}
     >
+      {/* Header */}
       <View style={styles.header}>
         <View style={styles.headerText}>
           <Text style={[styles.title, { color: colors.textPrimary }]}>
-            Learn Culture
+            Search & Explore
           </Text>
           <Text style={[styles.subtitle, { color: colors.textSecondary }]}>
-            {viewMode === 'categories'
-              ? `${filteredCategories.length} cultural learning categories`
-              : 'Curated stories, traditions, and heritage lessons'}
+            Discover topics, categories, and saved favorites
           </Text>
         </View>
         <ThemeToggleButton />
@@ -60,13 +84,13 @@ export function ExploreScreen() {
           },
         ]}
       >
-        <Ionicons name="search-outline" size={18} color={ColorsMuted(colors)} />
+        <Ionicons name="search-outline" size={18} color={colors.textMuted} />
         <TextInput
           style={[styles.searchInput, { color: colors.textPrimary }]}
           placeholder={
             viewMode === 'categories'
               ? 'Search categories...'
-              : 'Search regions, traditions, or topics...'
+              : 'Search cultural topics, regions, or keywords...'
           }
           placeholderTextColor={colors.textMuted}
           value={query}
@@ -79,7 +103,7 @@ export function ExploreScreen() {
         )}
       </View>
 
-      {/* Segmented Switch: Categories vs All Lessons */}
+      {/* Segmented Switch: Topics vs Categories */}
       <View
         style={[
           styles.segmentBar,
@@ -92,9 +116,28 @@ export function ExploreScreen() {
         <TouchableOpacity
           style={[
             styles.segmentItem,
-            viewMode === 'categories' && {
-              backgroundColor: colors.primary,
-            },
+            viewMode === 'topics' && { backgroundColor: colors.primary },
+          ]}
+          onPress={() => setViewMode('topics')}
+        >
+          <Text
+            style={[
+              styles.segmentText,
+              {
+                color:
+                  viewMode === 'topics'
+                    ? colors.onPrimary
+                    : colors.textSecondary,
+              },
+            ]}
+          >
+            Topics ({filteredTopics.length})
+          </Text>
+        </TouchableOpacity>
+        <TouchableOpacity
+          style={[
+            styles.segmentItem,
+            viewMode === 'categories' && { backgroundColor: colors.primary },
           ]}
           onPress={() => setViewMode('categories')}
         >
@@ -109,135 +152,332 @@ export function ExploreScreen() {
               },
             ]}
           >
-            Categories (10)
-          </Text>
-        </TouchableOpacity>
-        <TouchableOpacity
-          style={[
-            styles.segmentItem,
-            viewMode === 'lessons' && {
-              backgroundColor: colors.primary,
-            },
-          ]}
-          onPress={() => setViewMode('lessons')}
-        >
-          <Text
-            style={[
-              styles.segmentText,
-              {
-                color:
-                  viewMode === 'lessons'
-                    ? colors.onPrimary
-                    : colors.textSecondary,
-              },
-            ]}
-          >
-            All Lessons
+            Categories ({filteredCategories.length})
           </Text>
         </TouchableOpacity>
       </View>
 
-      {/* Region Filter Chips (Lessons Mode) */}
-      {viewMode === 'lessons' && (
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          style={styles.chipScroll}
-          contentContainerStyle={styles.chipRow}
-        >
-          {REGIONS.map((region) => {
-            const active = region === selectedRegion;
-            return (
+      <ScrollView
+        contentContainerStyle={styles.scrollContent}
+        showsVerticalScrollIndicator={false}
+      >
+        {viewMode === 'categories' ? (
+          <View style={styles.listSection}>
+            {filteredCategories.length === 0 ? (
+              <View style={styles.emptyState}>
+                <Ionicons
+                  name="grid-outline"
+                  size={44}
+                  color={colors.textMuted}
+                />
+                <Text
+                  style={[styles.emptyTitle, { color: colors.textPrimary }]}
+                >
+                  No matching categories
+                </Text>
+                <Text
+                  style={[styles.emptySub, { color: colors.textSecondary }]}
+                >
+                  We couldn’t find any category matching “{query}”.
+                </Text>
+                <TouchableOpacity
+                  style={[
+                    styles.resetButton,
+                    { backgroundColor: colors.primary },
+                  ]}
+                  onPress={clearFilters}
+                >
+                  <Text
+                    style={[
+                      styles.resetButtonText,
+                      { color: colors.onPrimary },
+                    ]}
+                  >
+                    Clear Search
+                  </Text>
+                </TouchableOpacity>
+              </View>
+            ) : (
+              filteredCategories.map((category) => (
+                <CategoryCard
+                  key={category.id}
+                  category={category}
+                  topicCount={categoryService.getTopicCountForCategory(
+                    category.id
+                  )}
+                  onPress={() => router.push(`/category/${category.id}`)}
+                />
+              ))
+            )}
+          </View>
+        ) : (
+          <>
+            {/* Recently Opened Topics (when user has opened topics & no active filter) */}
+            {!hasActiveFilters && recentTopics.length > 0 && (
+              <>
+                <View style={styles.sectionHeader}>
+                  <Text
+                    style={[styles.sectionTitle, { color: colors.textPrimary }]}
+                  >
+                    Recently Opened
+                  </Text>
+                </View>
+                <ScrollView
+                  horizontal
+                  showsHorizontalScrollIndicator={false}
+                  contentContainerStyle={styles.horizontalList}
+                >
+                  {recentTopics.map((topic) => (
+                    <CultureCard
+                      key={`recent-${topic.id}`}
+                      topic={topic}
+                      isCompleted={completedTopicIds.includes(topic.id)}
+                      onPress={() => router.push(`/culture/${topic.id}`)}
+                    />
+                  ))}
+                </ScrollView>
+              </>
+            )}
+
+            {/* Popular Topics (when no active filter) */}
+            {!hasActiveFilters && (
+              <>
+                <View style={styles.sectionHeader}>
+                  <Text
+                    style={[styles.sectionTitle, { color: colors.textPrimary }]}
+                  >
+                    Popular Topics
+                  </Text>
+                </View>
+                <ScrollView
+                  horizontal
+                  showsHorizontalScrollIndicator={false}
+                  contentContainerStyle={styles.horizontalList}
+                >
+                  {popularTopics.map((topic) => (
+                    <CultureCard
+                      key={`popular-${topic.id}`}
+                      topic={topic}
+                      isCompleted={completedTopicIds.includes(topic.id)}
+                      onPress={() => router.push(`/culture/${topic.id}`)}
+                    />
+                  ))}
+                </ScrollView>
+              </>
+            )}
+
+            {/* Category Filter Chips */}
+            <View style={styles.sectionHeader}>
+              <Text
+                style={[styles.sectionTitle, { color: colors.textPrimary }]}
+              >
+                Browse & Filter
+              </Text>
+              {hasActiveFilters && (
+                <TouchableOpacity onPress={clearFilters}>
+                  <Text style={[styles.resetLink, { color: colors.coral }]}>
+                    Reset
+                  </Text>
+                </TouchableOpacity>
+              )}
+            </View>
+
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              contentContainerStyle={styles.chipRow}
+            >
               <TouchableOpacity
-                key={region}
                 style={[
                   styles.chip,
                   {
-                    backgroundColor: active ? colors.primary : colors.surface,
-                    borderColor: active ? colors.primary : colors.border,
+                    backgroundColor:
+                      selectedCategoryId === 'all'
+                        ? colors.primary
+                        : colors.surface,
+                    borderColor:
+                      selectedCategoryId === 'all'
+                        ? colors.primary
+                        : colors.border,
                   },
                 ]}
-                onPress={() => setSelectedRegion(region)}
+                onPress={() => setSelectedCategoryId('all')}
               >
                 <Text
                   style={[
                     styles.chipText,
                     {
-                      color: active ? colors.onPrimary : colors.textSecondary,
+                      color:
+                        selectedCategoryId === 'all'
+                          ? colors.onPrimary
+                          : colors.textSecondary,
                     },
                   ]}
                 >
-                  {region}
+                  All Categories
                 </Text>
               </TouchableOpacity>
-            );
-          })}
-        </ScrollView>
-      )}
+              {allCategories.map((cat) => {
+                const active = selectedCategoryId === cat.id;
+                return (
+                  <TouchableOpacity
+                    key={cat.id}
+                    style={[
+                      styles.chip,
+                      {
+                        backgroundColor: active
+                          ? colors.primary
+                          : colors.surface,
+                        borderColor: active ? colors.primary : colors.border,
+                      },
+                    ]}
+                    onPress={() => setSelectedCategoryId(cat.id)}
+                  >
+                    <Text
+                      style={[
+                        styles.chipText,
+                        {
+                          color: active
+                            ? colors.onPrimary
+                            : colors.textSecondary,
+                        },
+                      ]}
+                    >
+                      {cat.title}
+                    </Text>
+                  </TouchableOpacity>
+                );
+              })}
+            </ScrollView>
 
-      {/* List */}
-      <ScrollView
-        contentContainerStyle={styles.listContent}
-        showsVerticalScrollIndicator={false}
-      >
-        {viewMode === 'categories' ? (
-          filteredCategories.length === 0 ? (
-            <View style={styles.emptyState}>
-              <Ionicons
-                name="grid-outline"
-                size={42}
-                color={colors.textMuted}
-              />
-              <Text style={[styles.emptyTitle, { color: colors.textPrimary }]}>
-                No matching categories
-              </Text>
-              <Text style={[styles.emptySub, { color: colors.textSecondary }]}>
-                Try clearing your search to view all 10 categories.
-              </Text>
+            {/* Sort & Bookmarks Bar */}
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              contentContainerStyle={styles.sortRow}
+            >
+              <TouchableOpacity
+                style={[
+                  styles.sortPill,
+                  {
+                    backgroundColor: onlyBookmarked
+                      ? colors.accentSoft
+                      : colors.surface,
+                    borderColor: onlyBookmarked ? colors.accent : colors.border,
+                  },
+                ]}
+                onPress={() => setOnlyBookmarked(!onlyBookmarked)}
+              >
+                <Ionicons
+                  name={onlyBookmarked ? 'bookmark' : 'bookmark-outline'}
+                  size={14}
+                  color={onlyBookmarked ? colors.accent : colors.textSecondary}
+                />
+                <Text
+                  style={[
+                    styles.sortText,
+                    {
+                      color: onlyBookmarked
+                        ? colors.textPrimary
+                        : colors.textSecondary,
+                    },
+                  ]}
+                >
+                  Saved ({bookmarkedTopicIds.length})
+                </Text>
+              </TouchableOpacity>
+
+              {SORT_OPTIONS.map((opt) => {
+                const active = sortBy === opt.key;
+                return (
+                  <TouchableOpacity
+                    key={opt.key}
+                    style={[
+                      styles.sortPill,
+                      {
+                        backgroundColor: active
+                          ? colors.primarySoft
+                          : colors.surface,
+                        borderColor: active ? colors.primary : colors.border,
+                      },
+                    ]}
+                    onPress={() => setSortBy(opt.key)}
+                  >
+                    <Text
+                      style={[
+                        styles.sortText,
+                        {
+                          color: active
+                            ? colors.primary
+                            : colors.textSecondary,
+                        },
+                      ]}
+                    >
+                      {opt.label}
+                    </Text>
+                  </TouchableOpacity>
+                );
+              })}
+            </ScrollView>
+
+            {/* Filtered Topics List */}
+            <View style={styles.listSection}>
+              {filteredTopics.length === 0 ? (
+                <View style={styles.emptyState}>
+                  <Ionicons
+                    name={onlyBookmarked ? 'bookmark-outline' : 'search-outline'}
+                    size={44}
+                    color={colors.textMuted}
+                  />
+                  <Text
+                    style={[styles.emptyTitle, { color: colors.textPrimary }]}
+                  >
+                    {onlyBookmarked
+                      ? 'No bookmarked topics yet'
+                      : 'No matching topics found'}
+                  </Text>
+                  <Text
+                    style={[styles.emptySub, { color: colors.textSecondary }]}
+                  >
+                    {onlyBookmarked
+                      ? 'Tap the bookmark icon on any topic to save it for quick review.'
+                      : 'Try adjusting your search keywords, category filter, or sort options.'}
+                  </Text>
+                  <TouchableOpacity
+                    style={[
+                      styles.resetButton,
+                      { backgroundColor: colors.primary },
+                    ]}
+                    onPress={clearFilters}
+                  >
+                    <Text
+                      style={[
+                        styles.resetButtonText,
+                        { color: colors.onPrimary },
+                      ]}
+                    >
+                      Reset Filters
+                    </Text>
+                  </TouchableOpacity>
+                </View>
+              ) : (
+                filteredTopics.map((topic) => (
+                  <TopicListCard
+                    key={topic.id}
+                    topic={topic}
+                    isCompleted={completedTopicIds.includes(topic.id)}
+                    isBookmarked={bookmarkedTopicIds.includes(topic.id)}
+                    onToggleBookmark={() => toggleBookmark(topic.id)}
+                    onPress={() => router.push(`/culture/${topic.id}`)}
+                  />
+                ))
+              )}
             </View>
-          ) : (
-            filteredCategories.map((category) => (
-              <CategoryCard
-                key={category.id}
-                category={category}
-                topicCount={categoryService.getTopicCountForCategory(
-                  category.id
-                )}
-                onPress={() => router.push(`/category/${category.id}`)}
-              />
-            ))
-          )
-        ) : filteredTopics.length === 0 ? (
-          <View style={styles.emptyState}>
-            <Ionicons
-              name="compass-outline"
-              size={42}
-              color={colors.textMuted}
-            />
-            <Text style={[styles.emptyTitle, { color: colors.textPrimary }]}>
-              No cultural modules found
-            </Text>
-            <Text style={[styles.emptySub, { color: colors.textSecondary }]}>
-              Try clearing your search or choosing another region.
-            </Text>
-          </View>
-        ) : (
-          filteredTopics.map((topic) => (
-            <TopicListCard
-              key={topic.id}
-              topic={topic}
-              isCompleted={completedTopicIds.includes(topic.id)}
-              onPress={() => router.push(`/culture/${topic.id}`)}
-            />
-          ))
+          </>
         )}
       </ScrollView>
     </SafeAreaView>
   );
-}
-
-function ColorsMuted(colors: { textMuted: string }) {
-  return colors.textMuted;
 }
 
 const styles = StyleSheet.create({
@@ -297,9 +537,27 @@ const styles = StyleSheet.create({
     fontSize: 13,
     fontWeight: '700',
   },
-  chipScroll: {
-    maxHeight: 52,
-    marginTop: Spacing.md,
+  scrollContent: {
+    paddingBottom: 32,
+  },
+  sectionHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'baseline',
+    paddingHorizontal: Spacing.xl,
+    marginTop: Spacing.xl,
+    marginBottom: Spacing.md,
+  },
+  sectionTitle: {
+    ...Typography.h2,
+  },
+  resetLink: {
+    fontSize: 13,
+    fontWeight: '700',
+  },
+  horizontalList: {
+    paddingHorizontal: Spacing.xl,
+    gap: 14,
   },
   chipRow: {
     paddingHorizontal: Spacing.xl,
@@ -307,24 +565,43 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   chip: {
-    paddingHorizontal: 16,
+    paddingHorizontal: 14,
     paddingVertical: 8,
     borderRadius: Radii.pill,
     borderWidth: 1,
   },
   chipText: {
-    fontSize: 13,
-    fontWeight: '600',
+    fontSize: 12,
+    fontWeight: '700',
   },
-  listContent: {
+  sortRow: {
     paddingHorizontal: Spacing.xl,
     paddingTop: Spacing.md,
-    paddingBottom: 28,
+    gap: Spacing.sm,
+    alignItems: 'center',
+  },
+  sortPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    paddingHorizontal: 12,
+    paddingVertical: 7,
+    borderRadius: Radii.sm,
+    borderWidth: 1,
+  },
+  sortText: {
+    fontSize: 12,
+    fontWeight: '700',
+  },
+  listSection: {
+    paddingHorizontal: Spacing.xl,
+    paddingTop: Spacing.md,
     gap: Spacing.md,
   },
   emptyState: {
     alignItems: 'center',
-    paddingVertical: 48,
+    paddingVertical: 44,
+    paddingHorizontal: Spacing.lg,
   },
   emptyTitle: {
     ...Typography.h3,
@@ -334,5 +611,15 @@ const styles = StyleSheet.create({
     ...Typography.bodySmall,
     marginTop: 4,
     textAlign: 'center',
+    marginBottom: Spacing.lg,
+  },
+  resetButton: {
+    paddingHorizontal: 18,
+    paddingVertical: 10,
+    borderRadius: Radii.md,
+  },
+  resetButtonText: {
+    fontSize: 13,
+    fontWeight: '700',
   },
 });

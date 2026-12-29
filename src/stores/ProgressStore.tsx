@@ -5,6 +5,7 @@ import type { UserProgressState } from '../types';
 
 interface ProgressStoreValue extends UserProgressState {
   markTopicStudied: (topicId: string) => void;
+  toggleBookmark: (topicId: string) => void;
   recordQuizCompletion: (
     topicId: string,
     score: number,
@@ -23,6 +24,10 @@ export function ProgressProvider({ children }: { children: React.ReactNode }) {
 
   const markTopicStudied = (topicId: string) => {
     setState((prev) => progressRepository.markTopicStudied(prev, topicId));
+  };
+
+  const toggleBookmark = (topicId: string) => {
+    setState((prev) => progressRepository.toggleBookmark(prev, topicId));
   };
 
   const recordQuizCompletion = (
@@ -55,6 +60,7 @@ export function ProgressProvider({ children }: { children: React.ReactNode }) {
       value={{
         ...state,
         markTopicStudied,
+        toggleBookmark,
         recordQuizCompletion,
         resetProgress,
       }}

@@ -72,12 +72,16 @@ export interface BadgeDefinition {
   threshold: number;
 }
 
+export type TopicSortOption = 'popular' | 'title_asc' | 'read_time' | 'xp_desc';
+
 export interface UserProgressState {
   xp: number;
   dailyXpEarned: number;
   dailyGoalTargetXp: number;
   streakDays: number;
   completedTopicIds: string[];
+  bookmarkedTopicIds: string[];
+  recentTopicIds: string[];
   lastStudiedTopicId: string | null;
   quizScores: Record<string, QuizScoreRecord>;
 }

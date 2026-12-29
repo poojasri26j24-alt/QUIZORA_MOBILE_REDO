@@ -1,5 +1,10 @@
 import { RANK_THRESHOLDS } from '../constants';
-import type { CultureTopic, QuizQuestion, RegionKey } from '../types';
+import type {
+  CultureTopic,
+  QuizQuestion,
+  RegionKey,
+  TopicSortOption,
+} from '../types';
 
 export function calculateAccuracy(score: number, total: number): number {
   if (total <= 0) return 0;
@@ -33,9 +38,30 @@ export function filterTopics(
     return (
       topic.title.toLowerCase().includes(normalizedQuery) ||
       topic.subtitle.toLowerCase().includes(normalizedQuery) ||
-      topic.region.toLowerCase().includes(normalizedQuery)
+      topic.region.toLowerCase().includes(normalizedQuery) ||
+      topic.introduction.toLowerCase().includes(normalizedQuery)
     );
   });
+}
+
+export function sortTopics(
+  topics: CultureTopic[],
+  sortBy: TopicSortOption
+): CultureTopic[] {
+  const copy = [...topics];
+  if (sortBy === 'title_asc') {
+    return copy.sort((a, b) => a.title.localeCompare(b.title));
+  }
+  if (sortBy === 'read_time') {
+    return copy.sort((a, b) => a.readTimeMinutes - b.readTimeMinutes);
+  }
+  if (sortBy === 'xp_desc') {
+    return copy.sort((a, b) => b.xpReward - a.xpReward);
+  }
+  // 'popular': prioritize higher questionCount & xpReward
+  return copy.sort(
+    (a, b) => b.questionCount - a.questionCount || b.xpReward - a.xpReward
+  );
 }
 
 export function shuffleQuestions(questions: QuizQuestion[]): QuizQuestion[] {
