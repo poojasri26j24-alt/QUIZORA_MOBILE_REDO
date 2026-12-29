@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { categoryService, quizService, topicService } from '../services';
 import { useProgressStore } from '../stores';
 import type { QuizDifficultyFilter } from '../types';
@@ -45,7 +45,6 @@ export function useQuizSession({
         difficulty,
         limit: count,
       }),
-    // attemptSeed triggers a fresh random selection & option order on retry
     [isCustomQuiz, categoryId, topic.id, difficulty, count, attemptSeed]
   );
 
@@ -54,6 +53,9 @@ export function useQuizSession({
     : topic.xpReward;
 
   const { recordQuizCompletion } = useProgressStore();
+
+  const startedAtRef = useRef<number>(Date.now());
+  const [timeTakenSeconds, setTimeTakenSeconds] = useState(0);
 
   const [currentIndex, setCurrentIndex] = useState(0);
   const [answersByQuestionId, setAnswersByQuestionId] = useState<
@@ -78,18 +80,28 @@ export function useQuizSession({
       ? quizService.evaluateAnswer(currentQuestion, selectedOption)
       : false;
 
-  const score = useMemo(
-    () =>
-      questions.reduce((total, q) => {
-        const chosen = answersByQuestionId[q.id];
-        return chosen !== undefined && quizService.evaluateAnswer(q, chosen)
-          ? total + 1
-          : total;
-      }, 0),
-    [questions, answersByQuestionId]
-  );
+  const { correctCount, incorrectCount, unansweredCount } = useMemo(() => {
+    let correct = 0;
+    let incorrect = 0;
+    for (const q of questions) {
+      const chosen = answersByQuestionId[q.id];
+      if (chosen === undefined) continue;
+      if (quizService.evaluateAnswer(q, chosen)) {
+        correct += 1;
+      } else {
+        incorrect += 1;
+      }
+    }
+    const unanswered = Math.max(0, questions.length - correct - incorrect);
+    return {
+      correctCount: correct,
+      incorrectCount: incorrect,
+      unansweredCount: unanswered,
+    };
+  }, [questions, answersByQuestionId]);
 
-  // Reset timer when advancing to an unanswered question
+  const score = correctCount;
+
   useEffect(() => {
     if (!timerEnabled || finished || !currentQuestion || hasAnswered) {
       return;
@@ -139,6 +151,12 @@ export function useQuizSession({
       setCurrentIndex((prev) => prev + 1);
       return;
     }
+    const elapsed = Math.max(
+      1,
+      Math.round((Date.now() - startedAtRef.current) / 1000)
+    );
+    setTimeTakenSeconds(elapsed);
+
     const result = quizService.buildQuizResult(
       isCustomQuiz ? currentQuestion?.topicId ?? topic.id : topic.id,
       score,
@@ -155,6 +173,8 @@ export function useQuizSession({
   };
 
   const retryQuiz = () => {
+    startedAtRef.current = Date.now();
+    setTimeTakenSeconds(0);
     setCurrentIndex(0);
     setAnswersByQuestionId({});
     setTimedOutByQuestionId({});
@@ -177,6 +197,7 @@ export function useQuizSession({
   return {
     sessionTitle,
     questions,
+    answersByQuestionId,
     currentIndex,
     currentQuestion,
     selectedOption,
@@ -184,6 +205,10 @@ export function useQuizSession({
     isTimedOut,
     isCorrect,
     score,
+    correctCount,
+    incorrectCount,
+    unansweredCount,
+    timeTakenSeconds,
     secondsLeft,
     timerEnabled,
     canGoPrevious,

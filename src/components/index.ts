@@ -7,3 +7,4 @@ export * from './culture/CultureCard';
 export * from './culture/TopicListCard';
 export * from './quiz/QuizOptionButton';
 export * from './quiz/QuizProgressBar';
+export * from './quiz/QuizResultView';

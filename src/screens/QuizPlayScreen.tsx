@@ -9,7 +9,11 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
-import { QuizOptionButton, QuizProgressBar } from '../components';
+import {
+  QuizOptionButton,
+  QuizProgressBar,
+  QuizResultView,
+} from '../components';
 import { APP_CONFIG, Radii, Spacing, Typography } from '../constants';
 import { useQuizSession } from '../hooks';
 import { useTheme } from '../stores';
@@ -43,12 +47,17 @@ export function QuizPlayScreen({
   const {
     sessionTitle,
     questions,
+    answersByQuestionId,
     currentIndex,
     currentQuestion,
     selectedOption,
     hasAnswered,
     isTimedOut,
     isCorrect,
+    correctCount,
+    incorrectCount,
+    unansweredCount,
+    timeTakenSeconds,
     secondsLeft,
     canGoPrevious,
     finished,
@@ -66,118 +75,24 @@ export function QuizPlayScreen({
   });
 
   if (finished) {
-    const passed = resultSummary.accuracy >= APP_CONFIG.passingAccuracyPercent;
     return (
       <SafeAreaView
         style={[styles.safeArea, { backgroundColor: colors.background }]}
       >
-        <View style={styles.resultContainer}>
-          <View
-            style={[
-              styles.resultCard,
-              {
-                backgroundColor: colors.surface,
-                borderColor: colors.border,
-              },
-            ]}
-          >
-            <Text style={styles.resultEmoji}>{passed ? '🏆' : '🌍'}</Text>
-            <Text style={[styles.resultTitle, { color: colors.textPrimary }]}>
-              {passed ? 'Cultural Master!' : 'Great Effort!'}
-            </Text>
-            <Text
-              style={[styles.resultSubtitle, { color: colors.textSecondary }]}
-            >
-              {sessionTitle}
-            </Text>
-
-            <View style={styles.resultStats}>
-              <View
-                style={[
-                  styles.resultStatBox,
-                  { backgroundColor: colors.surfaceAlt },
-                ]}
-              >
-                <Text
-                  style={[styles.resultStatValue, { color: colors.primary }]}
-                >
-                  {resultSummary.score}/{resultSummary.total}
-                </Text>
-                <Text
-                  style={[
-                    styles.resultStatLabel,
-                    { color: colors.textSecondary },
-                  ]}
-                >
-                  Score
-                </Text>
-              </View>
-              <View
-                style={[
-                  styles.resultStatBox,
-                  { backgroundColor: colors.surfaceAlt },
-                ]}
-              >
-                <Text
-                  style={[styles.resultStatValue, { color: colors.primary }]}
-                >
-                  {resultSummary.accuracy}%
-                </Text>
-                <Text
-                  style={[
-                    styles.resultStatLabel,
-                    { color: colors.textSecondary },
-                  ]}
-                >
-                  Accuracy
-                </Text>
-              </View>
-              <View
-                style={[
-                  styles.resultStatBox,
-                  { backgroundColor: colors.surfaceAlt },
-                ]}
-              >
-                <Text
-                  style={[styles.resultStatValue, { color: colors.accent }]}
-                >
-                  +{resultSummary.xpEarned}
-                </Text>
-                <Text
-                  style={[
-                    styles.resultStatLabel,
-                    { color: colors.textSecondary },
-                  ]}
-                >
-                  XP Earned
-                </Text>
-              </View>
-            </View>
-
-            <TouchableOpacity
-              style={[styles.primaryAction, { backgroundColor: colors.accent }]}
-              onPress={retryQuiz}
-            >
-              <Ionicons name="refresh" size={18} color={colors.onAccent} />
-              <Text
-                style={[styles.primaryActionText, { color: colors.onAccent }]}
-              >
-                Play Again
-              </Text>
-            </TouchableOpacity>
-
-            <TouchableOpacity
-              style={styles.secondaryAction}
-              onPress={handleBack}
-            >
-              <Text
-                style={[styles.secondaryActionText, { color: colors.primary }]}
-              >
-                Back to QUIZORA
-              </Text>
-            </TouchableOpacity>
-          </View>
-        </View>
+        <QuizResultView
+          sessionTitle={sessionTitle}
+          questions={questions}
+          answersByQuestionId={answersByQuestionId}
+          correctCount={correctCount}
+          incorrectCount={incorrectCount}
+          unansweredCount={unansweredCount}
+          accuracy={resultSummary.accuracy}
+          xpEarned={resultSummary.xpEarned}
+          timeTakenSeconds={timeTakenSeconds}
+          onRetry={retryQuiz}
+          onTryAnotherCategory={() => router.replace('/(tabs)/quiz')}
+          onReturnHome={() => router.replace('/(tabs)/home')}
+        />
       </SafeAreaView>
     );
   }

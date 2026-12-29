@@ -25,6 +25,27 @@ export function getRankForXp(xp: number): string {
   return match ? match.label : 'Curious Traveler';
 }
 
+export function formatDuration(totalSeconds: number): string {
+  const safeSeconds = Math.max(0, Math.round(totalSeconds));
+  const mins = Math.floor(safeSeconds / 60);
+  const secs = safeSeconds % 60;
+  if (mins === 0) return `${secs}s`;
+  return `${mins}m ${secs}s`;
+}
+
+export function getPerformanceMessage(accuracy: number): string {
+  if (accuracy >= 90) {
+    return 'Outstanding mastery! You have a deep understanding of this cultural topic.';
+  }
+  if (accuracy >= 70) {
+    return 'Great job! You answered most questions accurately and earned strong XP.';
+  }
+  if (accuracy >= 40) {
+    return 'Good effort! Review the explanations below and try again to boost your score.';
+  }
+  return 'Keep exploring! Read the cultural lesson again and retry the quiz anytime.';
+}
+
 export function filterTopics(
   topics: CultureTopic[],
   region: 'All' | RegionKey,
